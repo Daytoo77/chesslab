@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import { getPlayEngine } from './stockfish.js';
 import Play from './sections/Play.jsx';
 import Tactics from './sections/Tactics.jsx';
@@ -14,13 +14,13 @@ import { useSettings, useUi, BOARD_THEMES } from './settings.js';
 import { exportBackup, importBackup } from './backup.js';
 
 const SECTIONS = [
-  { id: 'play', label: 'Play vs Bots', icon: '♞', comp: Play, group: 'Play' },
-  { id: 'tactics', label: 'Tactics Trainer', icon: '⚔', comp: Tactics, group: 'Train' },
-  { id: 'openings', label: 'Opening Explorer', icon: '♜', comp: Openings, group: 'Train' },
-  { id: 'endgames', label: 'Endgame Drills', icon: '♚', comp: Endgames, group: 'Train' },
-  { id: 'train', label: 'Training Plan', icon: '◎', comp: Train, group: 'Train' },
-  { id: 'analyzer', label: 'Game Analyzer', icon: '⚡', comp: Analyzer, group: 'Analyze' },
-  { id: 'dashboard', label: 'Progress', icon: '◈', comp: Dashboard, group: 'Analyze' },
+  { id: 'play', label: 'Play vs Bots', short: 'Play', icon: '♞', comp: Play, group: 'Play' },
+  { id: 'tactics', label: 'Tactics Trainer', short: 'Tactics', icon: '⚔', comp: Tactics, group: 'Train' },
+  { id: 'openings', label: 'Opening Explorer', short: 'Openings', icon: '♜', comp: Openings, group: 'Train' },
+  { id: 'endgames', label: 'Endgame Drills', short: 'Endgames', icon: '♚', comp: Endgames, group: 'Train' },
+  { id: 'train', label: 'Training Plan', short: 'Plan', icon: '◎', comp: Train, group: 'Train' },
+  { id: 'analyzer', label: 'Game Analyzer', short: 'Analyze', icon: '⚡', comp: Analyzer, group: 'Analyze' },
+  { id: 'dashboard', label: 'Progress', short: 'Progress', icon: '◈', comp: Dashboard, group: 'Analyze' },
 ];
 const NAV_GROUPS = ['Play', 'Train', 'Analyze'];
 
@@ -29,9 +29,9 @@ const NAV_GROUPS = ['Play', 'Train', 'Analyze'];
 // whole app if rAF is throttled (hidden/zero-size viewport). Enter-only always
 // swaps instantly and animates when frames are available.
 const PAGE_ANIM = {
-  initial: { opacity: 0, y: 12 },
+  initial: { opacity: 0, y: 6 },
   animate: { opacity: 1, y: 0 },
-  transition: { duration: 0.2, ease: [0.22, 1, 0.36, 1] },
+  transition: { duration: 0.16, ease: [0.23, 1, 0.32, 1] },
 };
 
 function Settings({ onClose }) {
@@ -50,7 +50,7 @@ function Settings({ onClose }) {
       onClick={(e) => e.stopPropagation()}
       initial={{ opacity: 0, scale: 0.94, y: 6 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.96, y: 4 }}
+      exit={{ opacity: 0, scale: 0.96, y: 4, transition: { duration: 0.12, ease: [0.23, 1, 0.32, 1] } }}
       transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
     >
       <h3>Settings</h3>
@@ -181,6 +181,7 @@ export default function App() {
   useEffect(() => { document.documentElement.dataset.cb = cbSafe ? 'true' : 'false'; }, [cbSafe]);
   const Current = (SECTIONS.find((s) => s.id === page) || SECTIONS[0]).comp;
   return (
+    <MotionConfig reducedMotion="user">
     <div className="app" onClick={() => showSettings && setShowSettings(false)}>
       <aside className="sidebar">
         <div className="brand">
@@ -194,9 +195,10 @@ export default function App() {
             <React.Fragment key={g}>
               <div className="nav-group">{g}</div>
               {SECTIONS.filter((s) => s.group === g).map((s) => (
-                <button key={s.id} className={page === s.id ? 'active' : ''} onClick={() => setPage(s.id)}>
+                <button key={s.id} className={page === s.id ? 'active' : ''} aria-label={s.label} aria-current={page === s.id ? 'page' : undefined} onClick={() => setPage(s.id)}>
                   <span className="icon">{s.icon}</span>
-                  {s.label}
+                  <span className="nav-label">{s.label}</span>
+                  <span className="nav-short" aria-hidden="true">{s.short}</span>
                 </button>
               ))}
             </React.Fragment>
@@ -204,8 +206,8 @@ export default function App() {
         </nav>
         <div className="sidebar-foot">
           <div style={{ position: 'relative' }}>
-            <button className="btn" style={{ width: '100%', marginBottom: 8 }} onClick={(e) => { e.stopPropagation(); setShowSettings(!showSettings); }}>
-              ⚙ Settings
+            <button className="btn settings-btn" aria-label="Settings" aria-expanded={showSettings} onClick={(e) => { e.stopPropagation(); setShowSettings(!showSettings); }}>
+              <span aria-hidden="true">⚙</span><span className="settings-label">Settings</span>
             </button>
             <AnimatePresence>
               {showSettings && <Settings onClose={() => setShowSettings(false)} />}
@@ -220,5 +222,6 @@ export default function App() {
         </motion.div>
       </main>
     </div>
+    </MotionConfig>
   );
 }

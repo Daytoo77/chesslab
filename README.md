@@ -2,6 +2,10 @@
 
 ChessLab is a personal chess training app (React + Vite) with an offline game review: Stockfish 17.1 lite runs as WASM in a Web Worker, and every move is graded by a **win-probability based classifier** (Brilliant, Great, Best, Excellent, Good, Book, Inaccuracy, Miss, Mistake, Blunder) with per-side accuracy, a game rating and mistake-motif tagging. The review logic lives in [`packages/review-core`](packages/review-core) — engine-agnostic, plain-JSON output.
 
+## v27 — shadcn/ui controls
+- Settings (popover, dropdowns, switches, board swatches), the colour and clock choices, and the resign and reset confirmations use shadcn/ui components from `src/components/ui`, styled with the app's own tokens.
+- Tailwind v4 is set up without its base reset (`src/shadcn.css`); it only generates classes for the files listed there with `@source`. SW → `chesslab-v29`.
+
 ## v26 — the rating line
 - **Play is one vertical rating line.** Every bot sits at its rating; a red rule marks your playing level, computed from your results against them (`src/level.js`). Before your first game it shows your puzzle rating, dashed and labelled as such.
 - Top navigation instead of a sidebar; paper-and-ink surfaces, underlines and hairlines instead of cards and filled chips. Light is the default (saved settings move to it once; Settings switches back).

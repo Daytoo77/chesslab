@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from 'react';
+import { Switch } from '@/components/ui/switch.jsx';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group.jsx';
 import { BOTS } from '../../data/bots.js';
 import { TIME_CONTROLS } from '../../hooks/useGameClock.js';
 import { useStats } from '../../store.js';
@@ -18,6 +20,17 @@ export function recordLine(bot, r) {
   const parts = [r.w && `won ${times(r.w)}`, r.d && `drawn ${times(r.d)}`, r.l && `lost ${times(r.l)}`].filter(Boolean);
   const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
   return `Against ${bot.name} you have ${list}`;
+}
+
+function Segment({ label, value, onChange, options }) {
+  return (
+    <div className="seg">
+      <span className="seg-label">{label}</span>
+      <ToggleGroup type="single" spacing={4} className="flex-wrap" aria-label={label} value={value} onValueChange={(v) => v && onChange(v)}>
+        {options.map(([id, text]) => <ToggleGroupItem key={id} value={id} className="seg-item">{text}</ToggleGroupItem>)}
+      </ToggleGroup>
+    </div>
+  );
 }
 
 // Choose an opponent and settings before a game. Every bot sits at its rating on
@@ -88,20 +101,11 @@ export default function SetupScreen({
           </div>
           {open && (
             <div className="pick-options">
-              <fieldset className="seg">
-                <legend>Your pieces</legend>
-                {COLORS.map(([id, label]) => (
-                  <label key={id}><input type="radio" name="side" checked={colorChoice === id} onChange={() => setColorChoice(id)} /><span>{label.replace(' colour', '')}</span></label>
-                ))}
-              </fieldset>
-              <fieldset className="seg">
-                <legend>Time</legend>
-                {TIME_CONTROLS.map((t) => (
-                  <label key={t.id}><input type="radio" name="tc" checked={tcId === t.id} onChange={() => setTcId(t.id)} /><span>{clockName(t)}</span></label>
-                ))}
-              </fieldset>
+              <Segment label="Your pieces" value={colorChoice} onChange={setColorChoice}
+                options={COLORS.map(([id, label]) => [id, label.replace(' colour', '')])} />
+              <Segment label="Time" value={tcId} onChange={setTcId} options={TIME_CONTROLS.map((t) => [t.id, clockName(t)])} />
               <label className="check-row">
-                <input type="checkbox" checked={evalBarPlay} onChange={(e) => setEvalBarPlay(e.target.checked)} />
+                <Switch checked={evalBarPlay} onCheckedChange={setEvalBarPlay} />
                 Show who is winning during the game
               </label>
             </div>

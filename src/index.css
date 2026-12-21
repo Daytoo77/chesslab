@@ -84,7 +84,6 @@ html, body {
 .nav button:hover, .settings-btn:hover { color: var(--text); }
 .nav button.active { color: var(--text); box-shadow: inset 0 -2px 0 var(--gold); }
 .nav .icon, .nav-short { display: none; }
-.settings-wrap { position: relative; }
 
 /* ---------- Main ---------- */
 .main { flex: 1; min-width: 0; width: 100%; max-width: 1376px; margin: 0 auto; padding: 32px 48px 80px; }
@@ -306,31 +305,19 @@ textarea.pgn-input:focus { outline: none; border-color: rgba(227, 184, 115, 0.55
 
 /* ---------- Settings popover ---------- */
 .settings-pop {
-  position: absolute; top: 44px; right: 0; width: 264px; z-index: 50;
-  /* opaque: a blur nested inside the blurred sidebar can't see the page */
-  background: var(--panel-solid);
-  border: 1px solid var(--border-strong); border-radius: var(--radius);
-  padding: 16px; box-shadow: var(--shadow-lg);
-  transform-origin: top right;
-  max-height: calc(100vh - 130px); max-height: calc(100dvh - 130px);
-  overflow-y: auto; overscroll-behavior: contain;
+  width: 300px; max-height: var(--radix-popover-content-available-height); overflow-y: auto; overscroll-behavior: contain;
+  background: var(--panel-solid); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 16px;
+  box-shadow: var(--shadow-lg);
 }
 .settings-pop h3 { margin: 0 0 12px; font-size: 16px; font-weight: 640; color: var(--text); }
 .settings-row {
   display: flex; justify-content: space-between; align-items: center; gap: 8px;
   font-size: 13px; padding: 6px 0; cursor: pointer; color: var(--text);
 }
-.settings-row select {
-  background: var(--bg2); color: var(--text); border: 1px solid var(--border);
-  border-radius: 6px; font: inherit; font-size: 12.5px; padding: 2px 6px;
-}
-.theme-swatches { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
-.swatch {
-  display: flex; width: 30px; height: 22px; padding: 0; border-radius: 5px; overflow: hidden;
-  border: 2px solid transparent; cursor: pointer; background: none;
-}
-.swatch span { flex: 1; }
-.swatch.active { border-color: var(--gold); }
+.settings-block { flex-direction: column; align-items: stretch; }
+.swatch[data-slot] { display: flex; gap: 0; flex: none; width: 30px; min-width: 30px; height: 22px; padding: 0; border-radius: 5px; overflow: hidden; border: 2px solid transparent; }
+.swatch[data-slot] span { flex: 1; align-self: stretch; }
+.swatch[data-slot][data-state="on"] { border-color: var(--gold); }
 
 /* ---------- v14: animated engine arrows ---------- */
 /* react-chessboard draws each arrow as an svg <line> + marker inside the board */
@@ -459,7 +446,6 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   .nav .icon { display: flex; }
   .nav-short { display: block; }
   .settings-btn { width: 40px; min-height: 48px; justify-content: center; }
-  .settings-pop { position: fixed; top: auto; bottom: 64px; left: 10px; right: 10px; width: auto; transform-origin: bottom right; max-height: calc(100vh - 80px); max-height: calc(100dvh - 80px); }
   .btn { min-height: 40px; }
   .btn-mini, .btn.btn-mini { min-height: 34px; }
   .az-tab { padding: 11px 2px; }
@@ -869,13 +855,11 @@ button.chip { cursor: pointer; padding: 4px 0; margin-right: 8px; font-family: i
 .pick-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
 .btn.primary.play-btn { font-size: 17px; padding: 14px 26px; margin: 0; }
 .pick-options { margin-top: 18px; display: flex; flex-direction: column; gap: 14px; }
-.seg { display: flex; flex-wrap: wrap; gap: 4px 18px; border: 0; margin: 0; padding: 0; min-width: 0; }
-.seg legend { padding: 0; margin-bottom: 4px; font-size: 13px; color: var(--sub); }
-.seg label { position: relative; cursor: pointer; }
-.seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.seg span { display: block; padding: 6px 0; color: var(--muted); }
-.seg input:checked + span { color: var(--text); box-shadow: inset 0 -2px 0 var(--gold); }
-.seg input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
+.seg { display: flex; flex-direction: column; gap: 4px; }
+.seg-label { font-size: 13px; color: var(--sub); }
+.seg-item[data-slot] { height: auto; min-width: 0; padding: 6px 0; border-radius: 0; font-size: 15px; font-weight: 400; color: var(--muted); }
+.seg-item[data-slot]:hover { background: transparent; color: var(--text); }
+.seg-item[data-slot][data-state="on"] { background: transparent; color: var(--text); box-shadow: inset 0 -2px 0 var(--gold); }
 .check-row { display: flex; align-items: center; gap: 9px; font-size: 14.5px; cursor: pointer; }
 input[type="checkbox"] { accent-color: var(--gold); width: 16px; height: 16px; }
 .resume-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 24px; }

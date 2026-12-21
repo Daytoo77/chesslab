@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import { Check } from 'lucide-react';
 import SectionIcon from '../components/SectionIcon.jsx';
 import PieceIcon from '../pieces/PieceIcon.jsx';
@@ -26,6 +27,7 @@ function Sparkline({ data, w = 220, h = 44 }) {
 
 export default function Dashboard() {
   const s = useStats();
+  const [confirmReset, setConfirmReset] = useState(false);
   const setPage = useUi((u) => u.setPage);
   const ALL = mergeOpenings(OPENINGS, s.customLines);
   const totalLines = ALL.reduce((n, o) => n + o.lines.length, 0);
@@ -231,7 +233,10 @@ export default function Dashboard() {
       </div>
 
       <div className="btn-row" style={{ marginTop: 20 }}>
-        <button className="btn" onClick={() => { if (confirm('Reset all progress?')) s.resetAll(); }}>Reset all progress</button>
+        <button className="btn" onClick={() => setConfirmReset(true)}>Reset all progress</button>
+        <ConfirmDialog open={confirmReset} onOpenChange={setConfirmReset}
+          title="Reset all progress?" description="Your stats, streaks and opening reviews are erased. This can't be undone."
+          confirmLabel="Reset" onConfirm={() => s.resetAll()} />
       </div>
     </div>
   );

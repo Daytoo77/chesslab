@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FlipVertical2 } from 'lucide-react';
 import { Chess } from 'chess.js';
 import PieceIcon from '../pieces/PieceIcon.jsx';
+import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import Board from '../components/Board.jsx';
 import EvalBar from '../components/EvalBar.jsx';
 import PlayerBar from '../components/play/PlayerBar.jsx';
@@ -49,6 +50,7 @@ export default function Play() {
   const [evalCp, setEvalCp] = useState(null); // white POV, for the eval bar
   const [drawMsg, setDrawMsg] = useState(null);
   const [flipped, setFlipped] = useState(false);
+  const [confirmResign, setConfirmResign] = useState(false);
 
   const gameIdRef = useRef(0); // guards async engine replies after reset/new game
   const movesListRef = useRef(null);
@@ -312,9 +314,8 @@ export default function Play() {
 
   function resign() {
     if (phase !== 'playing') return;
-    if (gameRef.current.history().length < 2 || confirm(`Resign against ${bot.name}?`)) {
-      finishGame('l', 'You resigned');
-    }
+    if (gameRef.current.history().length < 2) finishGame('l', 'You resigned');
+    else setConfirmResign(true);
   }
 
   function buildPgn() {
@@ -379,6 +380,10 @@ export default function Play() {
         {bot.elo === 3200 ? 'Full-strength Stockfish' : `Rated about ${bot.elo}`}. {recordLine(bot, rec)}
         {game.__label ? <> · <span className="chip blue">from: {game.__label}</span></> : opening ? <> · <b style={{ color: 'var(--gold-soft)' }}>{opening}</b></> : null}
       </p>
+
+      <ConfirmDialog open={confirmResign} onOpenChange={setConfirmResign}
+        title={`Resign against ${bot.name}?`} description="The game will count as a loss."
+        confirmLabel="Resign" onConfirm={() => { if (phase === 'playing') finishGame('l', 'You resigned'); }} />
 
       <div className="layout-2col">
         <div className="board-col">

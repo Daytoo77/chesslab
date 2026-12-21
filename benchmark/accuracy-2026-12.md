@@ -16,7 +16,7 @@
 - **Data:** 270 public games of one player that carry a chess.com accuracy score (that player's side only). 224 from February to September were used for fitting, 46 from December only for the final check.
 - **Analysis:** every position with Stockfish 17.1 lite at 150,000 nodes and two lines, through the real `analyzePgn`.
 - **Formula:** 100 minus a saturating penalty for winning chances lost, averaged over the moves. Moves in decided positions count less. A game with nothing lost scores exactly 100, and a worse move can never raise the score.
-- **Choice:** 90 combinations of curve, book handling, weighting and regularisation were compared by five-fold validation on the fitting games (3.0 points of error there, against 8.4 for the old formula). December was scored once, with the winner.
+- **Choice:** 120 combinations of curve, book handling, weighting and regularisation were compared by five-fold validation on the fitting games (3.0 points of error there, against 8.4 for the old formula). December was scored once, with the winner.
 
 ## What it does not show
 

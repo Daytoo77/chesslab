@@ -457,9 +457,9 @@ export default function Analyzer() {
   const commentary = result ? narrateGame({ moves: result.moves, summary: result.summary, mistakes: result.mistakes, opening, color, phases: extras && extras.phases }) : null;
   const headers = useMemo(() => {
     if (!result) return { white: 'White', black: 'Black' };
-    try { const g = new Chess(); g.loadPgn(pgn); const h = g.header() || {}; return { white: h.White || 'White', black: h.Black || 'Black' }; }
+    try { const g = new Chess(); g.loadPgn(pgn); const h = g.header() || {}; const named = (n, c) => (n && n !== '?' ? n : c === color ? 'You' : 'Opponent'); return { white: named(h.White, 'w'), black: named(h.Black, 'b') }; }
     catch { return { white: 'White', black: 'Black' }; }
-  }, [result, pgn]);
+  }, [result, pgn, color]);
   const PHASES = [['opening', 'Opening'], ['middlegame', 'Middlegame'], ['endgame', 'Endgame']];
   const initial = (n) => (n && n[0] ? n[0].toUpperCase() : '?');
   const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);

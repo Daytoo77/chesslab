@@ -2,6 +2,14 @@
 
 Newest first. Older entries are partly in French.
 
+## v28 — coach, chess.com report, Ruy Lopez
+- **Coach while you play**: Stockfish grades each move and the coach explains it in one of four styles, points out mistakes that keep coming back, and says what the bot's reply does. Optional AI answers from Gemini, Claude, OpenAI or your own server, with model and reasoning level.
+- **chess.com report** (Progress → chess.com): full history from a username, a Stockfish pass you can stop at any time, and three priorities linked to drills.
+- **Accuracy fitted to chess.com**: average error on 46 unseen games 7.75 → 5.90 points (`benchmark/accuracy-2026-12.md`).
+- **Ruy Lopez** replaces the Bishop's Opening: 14 lines.
+- **Board**: a paper theme that matches the page in light and dark, slower and softer piece motion, and an animation for brilliant moves.
+- API keys moved out of the general settings into their own store, which backups never include. The service worker no longer caches or answers for other sites. SW → `chesslab-v30`.
+
 ## v27 — shadcn/ui controls
 - Settings (popover, dropdowns, switches, board swatches), the colour and clock choices, and the resign and reset confirmations use shadcn/ui components from `src/components/ui`, styled with the app's own tokens.
 - Tailwind v4 is set up without its base reset (`src/shadcn.css`); it only generates classes for the files listed there with `@source`. SW → `chesslab-v29`.

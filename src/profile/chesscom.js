@@ -9,7 +9,7 @@ async function getJson(url, signal, tries = 3) {
   try { res = await fetch(url, { signal }); }
   catch (e) {
     if (e.name === 'AbortError') throw e;
-    throw new ProfileError('Could not reach chess.com. Check your connection and try again.');
+    throw new ProfileError("chess.com didn't answer. Check your connection, or open chess.com in another tab and try again.");
   }
   if (res.status === 404) throw new ProfileError('No chess.com player has that username.');
   if (res.status === 429 && tries > 1) {

@@ -1,5 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { motion, AnimatePresence, MotionConfig } from 'motion/react';
+import { Settings as SettingsIcon } from 'lucide-react';
+import SectionIcon from './components/SectionIcon.jsx';
+import PieceIcon from './pieces/PieceIcon.jsx';
 import { getPlayEngine } from './stockfish.js';
 import Play from './sections/Play.jsx';
 import Tactics from './sections/Tactics.jsx';
@@ -14,13 +17,13 @@ import { useSettings, useUi, BOARD_THEMES } from './settings.js';
 import { exportBackup, importBackup } from './backup.js';
 
 const SECTIONS = [
-  { id: 'play', label: 'Play vs Bots', short: 'Play', icon: '♞', comp: Play, group: 'Play' },
-  { id: 'tactics', label: 'Tactics Trainer', short: 'Tactics', icon: '⚔', comp: Tactics, group: 'Train' },
-  { id: 'openings', label: 'Opening Explorer', short: 'Openings', icon: '♜', comp: Openings, group: 'Train' },
-  { id: 'endgames', label: 'Endgame Drills', short: 'Endgames', icon: '♚', comp: Endgames, group: 'Train' },
-  { id: 'train', label: 'Training Plan', short: 'Plan', icon: '◎', comp: Train, group: 'Train' },
-  { id: 'analyzer', label: 'Game Analyzer', short: 'Analyze', icon: '⚡', comp: Analyzer, group: 'Analyze' },
-  { id: 'dashboard', label: 'Progress', short: 'Progress', icon: '◈', comp: Dashboard, group: 'Analyze' },
+  { id: 'play', label: 'Play', short: 'Play', comp: Play, group: 'Play' },
+  { id: 'tactics', label: 'Tactics', short: 'Tactics', comp: Tactics, group: 'Train' },
+  { id: 'openings', label: 'Openings', short: 'Openings', comp: Openings, group: 'Train' },
+  { id: 'endgames', label: 'Endgames', short: 'Endgames', comp: Endgames, group: 'Train' },
+  { id: 'train', label: 'Training plan', short: 'Plan', comp: Train, group: 'Train' },
+  { id: 'analyzer', label: 'Game review', short: 'Review', comp: Analyzer, group: 'Analyze' },
+  { id: 'dashboard', label: 'Progress', short: 'Progress', comp: Dashboard, group: 'Analyze' },
 ];
 const NAV_GROUPS = ['Play', 'Train', 'Analyze'];
 
@@ -136,7 +139,7 @@ function Settings({ onClose }) {
             a.download = `chesslab-backup-${new Date().toISOString().slice(0, 10)}.json`;
             a.click();
             URL.revokeObjectURL(a.href);
-          }}>⬇ Export</button>
+          }}>Export</button>
           <button className="btn btn-mini" onClick={() => {
             const input = document.createElement('input');
             input.type = 'file';
@@ -155,7 +158,7 @@ function Settings({ onClose }) {
               reader.readAsText(f);
             };
             input.click();
-          }}>⬆ Import</button>
+          }}>Import</button>
         </div>
       </div>
       <button className="btn" style={{ width: '100%', marginTop: 8 }} onClick={onClose}>Done</button>
@@ -176,7 +179,7 @@ export default function App() {
     const t = setTimeout(() => { getPlayEngine().catch(() => {}); }, 400);
     return () => clearTimeout(t);
   }, []);
-  useEffect(() => { document.documentElement.dataset.theme = appTheme; }, [appTheme]);
+  useLayoutEffect(() => { document.documentElement.dataset.theme = appTheme; }, [appTheme]);
   useEffect(() => { document.documentElement.style.fontSize = `${uiScale || 100}%`; }, [uiScale]);
   useEffect(() => { document.documentElement.dataset.cb = cbSafe ? 'true' : 'false'; }, [cbSafe]);
   const Current = (SECTIONS.find((s) => s.id === page) || SECTIONS[0]).comp;
@@ -185,10 +188,8 @@ export default function App() {
     <div className="app" onClick={() => showSettings && setShowSettings(false)}>
       <aside className="sidebar">
         <div className="brand">
-          <span className="brand-mark">♞</span>
-          <span className="brand-name">Chess<span className="brand-accent">Lab</span>
-            <small>Training Suite</small>
-          </span>
+          <PieceIcon type="n" wood="box" size={34} fit />
+          <span className="brand-name">ChessLab</span>
         </div>
         <nav className="nav">
           {NAV_GROUPS.map((g) => (
@@ -196,7 +197,7 @@ export default function App() {
               <div className="nav-group">{g}</div>
               {SECTIONS.filter((s) => s.group === g).map((s) => (
                 <button key={s.id} className={page === s.id ? 'active' : ''} aria-label={s.label} aria-current={page === s.id ? 'page' : undefined} onClick={() => setPage(s.id)}>
-                  <span className="icon">{s.icon}</span>
+                  <span className="icon"><SectionIcon id={s.id} size={19} /></span>
                   <span className="nav-label">{s.label}</span>
                   <span className="nav-short" aria-hidden="true">{s.short}</span>
                 </button>
@@ -207,13 +208,12 @@ export default function App() {
         <div className="sidebar-foot">
           <div style={{ position: 'relative' }}>
             <button className="btn settings-btn" aria-label="Settings" aria-expanded={showSettings} onClick={(e) => { e.stopPropagation(); setShowSettings(!showSettings); }}>
-              <span aria-hidden="true">⚙</span><span className="settings-label">Settings</span>
+              <SettingsIcon size={18} strokeWidth={1.8} aria-hidden="true" /><span className="settings-label">Settings</span>
             </button>
             <AnimatePresence>
               {showSettings && <Settings onClose={() => setShowSettings(false)} />}
             </AnimatePresence>
           </div>
-          <span className="foot-note">Bishop's Opening &middot; Vienna &middot; Alien Gambit &middot; Caro-Kann &middot; Slav</span>
         </div>
       </aside>
       <main className="main">

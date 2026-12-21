@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 
 // In-game thinking aid — the every-move checklist from the Training Plan,
 // one tap away while you actually play (forcing moves first).
@@ -14,10 +15,10 @@ export default function ChecklistAid() {
   const [open, setOpen] = useState(false);
   return (
     <div className="panel">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }} onClick={() => setOpen((o) => !o)}>
-        <h3 style={{ margin: 0 }}>✓ Blunder-check</h3>
-        <span className="muted">{open ? '▾' : '▸'}</span>
-      </div>
+      <button className="disclosure" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <h3>Blunder check</h3>
+        <ChevronDown size={17} aria-hidden="true" />
+      </button>
       {open ? (
         <ul className="checklist tight" style={{ margin: '12px 0 4px' }}>
           {MOVE_CHECKLIST.map((t) => <li key={t}>{t}</li>)}

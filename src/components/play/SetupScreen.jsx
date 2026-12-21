@@ -1,6 +1,17 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { BOTS } from '../../data/bots.js';
 import { TIME_CONTROLS } from '../../hooks/useGameClock.js';
+import PieceIcon from '../../pieces/PieceIcon.jsx';
+import OpponentStage from './OpponentStage.jsx';
+
+const COLORS = [['white', 'White'], ['black', 'Black'], ['random', 'Random']];
+const times = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
+export function recordLine(bot, r) {
+  if (!r || !(r.w + r.d + r.l)) return `You haven't played ${bot.name} yet.`;
+  const parts = [r.w && `won ${times(r.w)}`, r.d && `drawn ${times(r.d)}`, r.l && `lost ${times(r.l)}`].filter(Boolean);
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
+  return `Against ${bot.name} you have ${list}.`;
+}
 
 // Bot-choice + game-setup screen shown before a game starts (Play.jsx "setup" phase).
 export default function SetupScreen({
@@ -9,64 +20,75 @@ export default function SetupScreen({
   colorChoice, setColorChoice, tcId, setTcId,
   evalBarPlay, setEvalBarPlay, onStart,
 }) {
-  return (
-    <div>
-      <h1 className="page-title">Play <span className="accent">vs Bots</span></h1>
-      <p className="page-sub">A full strength ladder from beginner to full-power Stockfish — pick your sparring partner.</p>
+  const index = Math.max(0, BOTS.findIndex((b) => b.id === botId));
+  const bot = BOTS[index];
+  const beaten = useMemo(() => new Set(BOTS.filter((b) => (vsRecord[b.id] || {}).w > 0).map((b) => b.id)), [vsRecord]);
 
+  return (
+    <div className="setup">
       {savedGame && (
-        <div className="banner gold big" style={{ marginBottom: 14, maxWidth: 720 }}>
-          ♟ Unfinished game vs <b>{(BOTS.find((b) => b.id === savedGame.botId) || {}).name || 'bot'}</b>
-          {savedGame.label ? ` (${savedGame.label})` : ''} — saved {new Date(savedGame.ts).toLocaleString()}.
-          <div className="btn-row">
-            <button className="btn primary" onClick={resumeSaved}>▶ Resume game</button>
+        <div className="resume-bar">
+          <span>
+            Unfinished game against <b>{(BOTS.find((b) => b.id === savedGame.botId) || {}).name || 'a bot'}</b>
+            {savedGame.label ? ` (${savedGame.label})` : ''}, saved {new Date(savedGame.ts).toLocaleString()}.
+          </span>
+          <span className="resume-actions">
+            <button className="btn primary" onClick={resumeSaved}>Resume game</button>
             <button className="btn" onClick={clearSavedGame}>Discard</button>
-          </div>
+          </span>
         </div>
       )}
 
-      <div className="bot-grid">
-        {BOTS.map((b, i) => {
-          const r = vsRecord[b.id] || { w: 0, d: 0, l: 0 };
-          const played = r.w + r.d + r.l;
-          return (
-            <button key={b.id} style={{ '--i': i }} className={`bot-card ${botId === b.id ? 'active' : ''}`} onClick={() => setBotId(b.id)}>
-              <div className="bot-emoji">{b.emoji}</div>
-              <div className="bot-name">{b.name}</div>
-              <div className="bot-elo">{b.elo === 3200 ? 'MAX' : b.elo}</div>
-              <div className="bot-tag">{b.tagline}</div>
-              {played > 0 && <div className="bot-rec">+{r.w} ={r.d} −{r.l}</div>}
-            </button>
-          );
-        })}
-      </div>
+      <div className="setup-main">
+        <div className="setup-copy" aria-live="polite">
+          <h1 className="opponent-name"><span className="sr-only">Your opponent: </span>{bot.name}</h1>
+          <p className="opponent-elo">{bot.elo === 3200 ? 'Full-strength Stockfish' : `Rated about ${bot.elo}`}</p>
+          <p className="opponent-line">{bot.tagline}</p>
+          <p className="opponent-record">{recordLine(bot, vsRecord[bot.id])}</p>
+        </div>
 
-      <div className="panel" style={{ marginTop: 18, maxWidth: 720 }}>
-        <h3>Game setup</h3>
-        <div className="btn-row" style={{ alignItems: 'center' }}>
-          <span className="small muted">You play:</span>
-          {['white', 'black', 'random'].map((c) => (
-            <button key={c} className={`btn ${colorChoice === c ? 'primary' : ''}`} onClick={() => setColorChoice(c)}>
-              {c === 'white' ? '⚪ White' : c === 'black' ? '⚫ Black' : '🎲 Random'}
-            </button>
-          ))}
+        <div className="setup-stage">
+          <OpponentStage bots={BOTS} index={index} beaten={beaten} onPick={(i) => setBotId(BOTS[i].id)} />
         </div>
-        <div className="btn-row" style={{ alignItems: 'center' }}>
-          <span className="small muted">Time:</span>
-          {TIME_CONTROLS.map((t) => (
-            <button key={t.id} className={`btn ${tcId === t.id ? 'primary' : ''}`} onClick={() => setTcId(t.id)}>{t.label}</button>
-          ))}
-        </div>
-        <div className="btn-row" style={{ alignItems: 'center' }}>
-          <label className="small" style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+
+        <fieldset className="ladder">
+          <legend>Choose an opponent by rating{beaten.size ? ` (${beaten.size} of ${BOTS.length} beaten)` : ''}</legend>
+          <div className="ladder-row">
+            {BOTS.map((b) => (
+              <label key={b.id} className="rung" title={b.name}>
+                <input type="radio" name="bot" checked={botId === b.id} onChange={() => setBotId(b.id)}
+                  aria-label={`${b.name}, ${b.elo === 3200 ? 'full strength' : `rated ${b.elo}`}${beaten.has(b.id) ? ', beaten' : ''}`} />
+                <span className="rung-face">
+                  <PieceIcon type={b.piece} wood={b.wood} size={58} className={beaten.has(b.id) ? 'fallen' : ''} />
+                  <span className="rung-elo">{b.elo === 3200 ? 'Max' : b.elo}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <div className="setup-controls">
+          <fieldset className="seg">
+            <legend>Your pieces</legend>
+            <div className="seg-row">
+              {COLORS.map(([id, label]) => (
+                <label key={id}><input type="radio" name="side" checked={colorChoice === id} onChange={() => setColorChoice(id)} /><span>{label}</span></label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="seg">
+            <legend>Time</legend>
+            <div className="seg-row">
+              {TIME_CONTROLS.map((t) => (
+                <label key={t.id}><input type="radio" name="tc" checked={tcId === t.id} onChange={() => setTcId(t.id)} /><span>{t.label.replace(/^\W+(?=[A-Za-z])/, '')}</span></label>
+              ))}
+            </div>
+          </fieldset>
+          <label className="check-row">
             <input type="checkbox" checked={evalBarPlay} onChange={(e) => setEvalBarPlay(e.target.checked)} />
-            Show live eval bar (training wheels)
+            Show who is winning during the game
           </label>
-        </div>
-        <div className="btn-row">
-          <button className="btn primary" style={{ fontSize: 16, padding: '10px 26px' }} onClick={onStart}>
-            ▶ Play {(BOTS.find((b) => b.id === botId) || {}).name}
-          </button>
+          <button className="btn primary play-btn" onClick={onStart}>Play {bot.name}</button>
         </div>
       </div>
     </div>

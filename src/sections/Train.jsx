@@ -4,6 +4,7 @@
 // the daily tactics habit, the in-game thinking checklist, middlegame planning,
 // endgame essentials, opening principles, and "analyse your own games first".
 import React, { useEffect, useMemo, useState } from 'react';
+import SectionIcon from '../components/SectionIcon.jsx';
 import { useStats, dayKey, weekKeys, weekStudy, weaknessTop, weaknessRecent, lineDue, STUDY_CATS } from '../store.js';
 import { MOTIF_META } from '@chesslab/review-core';
 import { buildDailyQueue, buildSession, sessionProgress } from '../queue.js';
@@ -111,7 +112,7 @@ export default function Train() {
 
   return (
     <div style={{ maxWidth: 920 }}>
-      <h1 className="page-title">Training <span className="accent">Plan</span></h1>
+      <h1 className="page-title">Training plan</h1>
       <p className="page-sub">
         A structured program beats random play. This turns the classic improvement routine into something you can
         actually track — log your week, keep the daily habit, and carry the thinking checklist into every game.
@@ -122,7 +123,7 @@ export default function Train() {
         {!s.session ? (
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <div>
-              <h3 style={{ margin: 0 }}>⏱ Training session</h3>
+              <h3 style={{ margin: 0 }}>Training session</h3>
               <p className="small muted" style={{ margin: '4px 0 0' }}>A guided block: tactics → game review → openings → endgames. Time is logged to your weekly plan automatically.</p>
             </div>
             <div className="btn-row" style={{ marginTop: 0 }}>
@@ -133,16 +134,16 @@ export default function Train() {
           </div>
         ) : prog && prog.done ? (
           <div className="banner ok big">
-            🏁 <b>Session complete — {prog.totalMin} minutes.</b> Every segment is being logged to your weekly plan.
+            <b>Session complete — {prog.totalMin} minutes.</b> Every segment is being logged to your weekly plan.
             <div className="btn-row">
-              <button className="btn primary" onClick={() => s.endSession(prog.perCat)}>Log it ✓</button>
+              <button className="btn primary" onClick={() => s.endSession(prog.perCat)}>Log it</button>
             </div>
           </div>
         ) : (
           <>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 }}>
-              <h3 style={{ margin: 0 }}>⏱ Session running <span className="chip teal" style={{ marginLeft: 6 }}>{Math.round(prog.elapsedMin)} / {prog.totalMin} min</span></h3>
-              <button className="btn btn-mini" onClick={() => s.endSession(prog.perCat)}>■ End early (logs {Math.round(prog.elapsedMin)} min)</button>
+              <h3 style={{ margin: 0 }}>Session running <span className="chip teal" style={{ marginLeft: 6 }}>{Math.round(prog.elapsedMin)} / {prog.totalMin} min</span></h3>
+              <button className="btn btn-mini" onClick={() => s.endSession(prog.perCat)}>End early (logs {Math.round(prog.elapsedMin)} min)</button>
             </div>
             <div className="progressbar" style={{ marginTop: 10 }}><div style={{ width: `${prog.pct}%` }} /></div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 12 }}>
@@ -150,12 +151,12 @@ export default function Train() {
                 const state = prog.current === i ? 'now' : i < (prog.current ?? s.session.segments.length) ? 'done' : 'next';
                 return (
                   <div key={seg.cat} className="queue-item" style={{ opacity: state === 'next' ? 0.55 : 1, borderColor: state === 'now' ? 'var(--gold)' : undefined }}>
-                    <span className="queue-icon">{state === 'done' ? '✓' : seg.icon}</span>
+                    <span className="queue-icon">{state === 'done' ? '✓' : <SectionIcon id={seg.page} />}</span>
                     <span style={{ flex: 1 }}>
                       <b>{seg.label}</b>
                       <span className="small muted"> — {seg.minutes} min{state === 'now' ? ` · ${Math.max(1, Math.round(seg.minutes - prog.segElapsed))} left` : ''}</span>
                     </span>
-                    {state === 'now' && <button className="btn btn-mini primary" onClick={() => setPage(seg.page)}>Go →</button>}
+                    {state === 'now' && <button className="btn btn-mini primary" onClick={() => setPage(seg.page)}>Open</button>}
                   </div>
                 );
               })}
@@ -166,7 +167,7 @@ export default function Train() {
 
       {/* ---------- Do this now — the personalized queue ---------- */}
       <div className="panel" style={{ marginBottom: 16 }}>
-        <h3>🎯 Do this now <span className="muted" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>— ranked by what moves your rating today</span></h3>
+        <h3>Do this now <span className="muted" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>— ranked by what moves your rating today</span></h3>
         {queue.length === 0 ? (
           <p className="small" style={{ color: 'var(--good)', margin: '10px 0 0' }}>✓ Everything done — goals hit, nothing due, habits complete. Enjoy a casual game.</p>
         ) : (
@@ -174,12 +175,12 @@ export default function Train() {
             {queue.map((t, i) => (
               <div key={t.id} className="queue-item">
                 <span className="queue-rank">{i + 1}</span>
-                <span className="queue-icon">{t.icon}</span>
+                <span className="queue-icon"><SectionIcon id={t.page} /></span>
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <b>{t.label}</b>
                   <span className="small muted"> — {t.sub}</span>
                 </span>
-                <button className="btn btn-mini" onClick={() => goQueue(t)}>Go →</button>
+                <button className="btn btn-mini" onClick={() => goQueue(t)}>Open</button>
               </div>
             ))}
           </div>
@@ -190,11 +191,11 @@ export default function Train() {
       {topMeta && (
         <div className="panel" style={{ marginBottom: 16, borderColor: 'rgba(248,113,113,0.4)' }}>
           <h3 style={{ color: 'var(--bad)' }}>Your #1 leak — fix this first</h3>
-          <p style={{ margin: '0 0 4px' }}><span style={{ fontSize: 18, marginRight: 6 }}>{topMeta.icon}</span><b>{topMeta.label}</b> <span className="muted">· flagged {topWeak[1]}× across your analyzed games</span></p>
+          <p style={{ margin: '0 0 4px' }}><b>{topMeta.label}</b> <span className="muted">· flagged {topWeak[1]}× across your analyzed games</span></p>
           <p className="small" style={{ margin: '6px 0 12px' }}>{topMeta.advice}</p>
           <div className="btn-row" style={{ marginTop: 0 }}>
-            <button className="btn btn-mini" onClick={() => setPage('tactics')}>Drill tactics →</button>
-            <button className="btn btn-mini" onClick={() => setPage('analyzer')}>Review a game →</button>
+            <button className="btn btn-mini" onClick={() => setPage('tactics')}>Drill tactics</button>
+            <button className="btn btn-mini" onClick={() => setPage('analyzer')}>Review a game</button>
           </div>
         </div>
       )}
@@ -219,7 +220,7 @@ export default function Train() {
           <span className="small muted">Logged this week</span>
           <span className="small"><b style={{ color: totalPct >= 100 ? 'var(--good)' : 'var(--gold)' }}>{fmtMin(totalLogged)}</b> <span className="muted">/ {s.weeklyGoalH}h · {totalPct}%</span></span>
         </div>
-        <div className="progressbar"><div style={{ width: `${totalPct}%`, background: totalPct >= 100 ? 'linear-gradient(90deg,var(--teal),var(--good))' : undefined }} /></div>
+        <div className="progressbar"><div style={{ width: `${totalPct}%`, background: totalPct >= 100 ? 'var(--good)' : undefined }} /></div>
 
         <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
           {STUDY_CATS.map((c) => {
@@ -230,7 +231,7 @@ export default function Train() {
             return (
               <div key={c.id} className="train-cat">
                 <div className="train-cat-head">
-                  <span className="train-cat-title"><span className="train-cat-icon">{c.icon}</span> {c.label} <span className="muted" style={{ fontWeight: 500 }}>· {c.pct}%</span></span>
+                  <span className="train-cat-title"><span className="train-cat-icon"><SectionIcon id={c.page} size={16} /></span> {c.label} <span className="muted" style={{ fontWeight: 500 }}>· {c.pct}%</span></span>
                   <span className="small" style={{ fontFamily: 'var(--mono)', color: met ? 'var(--good)' : 'var(--muted)' }}>
                     {fmtMin(got)} <span className="muted">/ {fmtMin(rec)}</span>
                   </span>
@@ -242,7 +243,7 @@ export default function Train() {
                     <button className="btn btn-mini" title="Log 15 min" onClick={() => s.logStudy(c.id, 15)}>+15m</button>
                     <button className="btn btn-mini" title="Log 30 min" onClick={() => s.logStudy(c.id, 30)}>+30m</button>
                     {got > 0 && <button className="btn btn-mini" title="Remove 15 min" onClick={() => s.logStudy(c.id, -15)}>−</button>}
-                    <button className="btn btn-mini" onClick={() => setPage(c.page)}>Go →</button>
+                    <button className="btn btn-mini" onClick={() => setPage(c.page)}>Open</button>
                   </span>
                 </div>
               </div>
@@ -260,7 +261,7 @@ export default function Train() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 10 }}>
           <h3 style={{ margin: 0 }}>Today's habits</h3>
           <span className="small">
-            {s.streak > 0 && <span className="chip" style={{ marginRight: 8 }}>🔥 {s.streak}-day streak</span>}
+            {s.streak > 0 && <span className="chip" style={{ marginRight: 8 }}>{s.streak}-day streak</span>}
             <span className="muted">{puzzlesThisWeek} puzzles this week</span>
           </span>
         </div>
@@ -272,11 +273,11 @@ export default function Train() {
                 <span style={{ textDecoration: h.done ? 'line-through' : 'none', color: h.done ? 'var(--muted)' : 'var(--text)', fontWeight: 600 }}>{h.label}</span>
                 <span className="small muted"> — {h.sub}</span>
               </span>
-              {!h.done && <button className="btn btn-mini" onClick={() => setPage(h.page)}>Go →</button>}
+              {!h.done && <button className="btn btn-mini" onClick={() => setPage(h.page)}>Open</button>}
             </div>
           ))}
         </div>
-        <div className="progressbar" style={{ marginTop: 12 }}><div style={{ width: `${(habitsDone / habits.length) * 100}%`, background: habitsDone === habits.length ? 'linear-gradient(90deg,var(--teal),var(--good))' : undefined }} /></div>
+        <div className="progressbar" style={{ marginTop: 12 }}><div style={{ width: `${(habitsDone / habits.length) * 100}%`, background: habitsDone === habits.length ? 'var(--good)' : undefined }} /></div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12 }}>
           <span className="small muted">Daily tactics goal</span>
           <select
@@ -325,7 +326,7 @@ export default function Train() {
         <div className="panel">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <h3 style={{ margin: 0 }}>Endgame essentials</h3>
-            <button className="btn btn-mini" onClick={() => setPage('endgames')}>Drill →</button>
+            <button className="btn btn-mini" onClick={() => setPage('endgames')}>Drill</button>
           </div>
           <dl className="defs">
             {ENDGAME_KEYS.map(([k, v]) => (
@@ -357,7 +358,7 @@ export default function Train() {
             Don't lean on the engine as a crutch: form your <i>own</i> assessment first, <i>then</i> check.
             The Game Analyzer has an "assess first" mode that hides the engine until you commit a verdict.
           </p>
-          <button className="btn" onClick={() => setPage('analyzer')}>Open the Analyzer →</button>
+          <button className="btn" onClick={() => setPage('analyzer')}>Open the Analyzer</button>
         </div>
       </div>
     </div>

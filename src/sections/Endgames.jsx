@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { FlipVertical2 } from 'lucide-react';
 import { Chess } from 'chess.js';
 import Board from '../components/Board.jsx';
 import { getPlayEngine } from '../stockfish.js';
@@ -155,16 +156,16 @@ export default function Endgames() {
 
   return (
     <div>
-      <h1 className="page-title">Endgame <span className="accent">Drills</span></h1>
-      <p className="page-sub">Randomized positions, graded against the Syzygy tablebase (when online) — mathematical truth, not engine opinion.</p>
+      <h1 className="page-title">Endgames</h1>
+      <p className="page-sub">A new position every time. When you are online, the Syzygy tablebase checks each move exactly.</p>
 
       <div className="layout-2col">
         <div className="board-col">
           <Board fen={fen} onDrop={onDrop} orientation={flipped ? (baseOrientation === 'white' ? 'black' : 'white') : baseOrientation}
             lastMove={lastMove} getMoves={getMoves} />
           <div className="btn-row" style={{ justifyContent: 'center' }}>
-            <button className="btn" onClick={() => setFlipped(!flipped)}>⇅ Flip</button>
-            <button className="btn" onClick={() => loadDrill(drillId)}>🎲 New random position</button>
+            <button className="btn" onClick={() => setFlipped(!flipped)}><FlipVertical2 size={16} aria-hidden="true" /> Flip</button>
+            <button className="btn" onClick={() => loadDrill(drillId)}>New random position</button>
             <button className="btn" onClick={() => loadDrill(drillId, false)}>Reset</button>
             {thinking && <span className="chip blue">coach thinking…</span>}
             <span className="chip">{drill.goal === 'win' ? 'Goal: WIN' : 'Goal: DRAW'}</span>
@@ -177,8 +178,8 @@ export default function Endgames() {
             const next = nextDrill(DRILLS, drillsDone);
             return next && next.id !== drillId ? (
               <div className="banner gold big">
-                📍 <b>Next up: {next.name}</b> — {next.category}, {next.goal === 'win' ? 'win it' : 'hold the draw'}.
-                <div className="btn-row"><button className="btn primary btn-mini" onClick={() => loadDrill(next.id)}>Start →</button></div>
+                <b>Next up: {next.name}</b> — {next.category}, {next.goal === 'win' ? 'win it' : 'hold the draw'}.
+                <div className="btn-row"><button className="btn primary btn-mini" onClick={() => loadDrill(next.id)}>Start</button></div>
               </div>
             ) : null;
           })()}
@@ -186,7 +187,7 @@ export default function Endgames() {
             <h3>Curriculum</h3>
             {groupByStage(DRILLS).map((g) => (
               <div key={g.stage} style={{ marginBottom: 10 }}>
-                <div className="small muted" style={{ fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase', margin: '8px 0 4px' }}>{g.label}</div>
+                <div className="small muted" style={{ fontWeight: 560, margin: '10px 0 4px' }}>{g.label}</div>
                 <div className="card-list">
                   {g.drills.map((d) => (
                     <button key={d.id} className={`select-card ${d.id === drillId ? 'active' : ''}`} onClick={() => loadDrill(d.id)}>
@@ -202,7 +203,7 @@ export default function Endgames() {
           <div className={`banner big ${coach.kind === 'ok' ? 'ok' : coach.kind === 'err' ? 'err' : 'coach'}`}>
             <b>Coach:</b> {coach.text}
           </div>
-          {tbInfo && <div className={`banner ${tbInfo.kind === 'good' ? 'ok' : 'err'}`}>📚 {tbInfo.text}</div>}
+          {tbInfo && <div className={`banner ${tbInfo.kind === 'good' ? 'ok' : 'err'}`}>{tbInfo.text}</div>}
 
           <div className="panel">
             <h3>Technique</h3>

@@ -1,5 +1,7 @@
 import React from 'react';
-import { PUZZLES } from '../data/puzzles.js';
+import { Check } from 'lucide-react';
+import SectionIcon from '../components/SectionIcon.jsx';
+import PieceIcon from '../pieces/PieceIcon.jsx';
 import { OPENINGS } from '../data/openings.js';
 import { mergeOpenings } from '../data/openings2.js';
 import { DRILLS } from '../data/endgames.js';
@@ -43,67 +45,119 @@ export default function Dashboard() {
   const vsTotals = Object.values(s.vsRecord).reduce((a, r) => ({ w: a.w + r.w, d: a.d + r.d, l: a.l + r.l }), { w: 0, d: 0, l: 0 });
   const gamesVsBots = vsTotals.w + vsTotals.d + vsTotals.l;
 
+  const puzzlesLeft = Math.max(0, 3 - solvedToday);
+  const nextBot = BOTS.find((b) => b.elo > s.bestWinElo) || BOTS[BOTS.length - 1];
+  const leastDrill = DRILLS.reduce((min, d) => ((s.drillsDone[d.id] || 0) < (s.drillsDone[min.id] || 0) ? d : min), DRILLS[0]);
+  const today3 = [
+    { done: puzzlesLeft === 0, label: puzzlesLeft === 0 ? "Today's puzzles solved" : `Solve ${puzzlesLeft} puzzle${puzzlesLeft > 1 ? 's' : ''}`, page: 'tactics' },
+    { done: dueLines === 0, label: dueLines === 0 ? 'Opening reviews done' : `Review ${dueLines} opening line${dueLines > 1 ? 's' : ''}`, page: 'openings' },
+    { done: false, label: `Play ${nextBot.name}, your next opponent`, page: 'play' },
+    { done: false, label: `Practise ${leastDrill.name}`, page: 'endgames' },
+  ];
+  const weekTotal = days.reduce((n, d) => n + d.v, 0);
+
   return (
     <div>
-      <h1 className="page-title">Progress <span className="accent">Dashboard</span></h1>
-      <p className="page-sub">The numbers that matter. Nothing else.</p>
+      <h1 className="page-title">Progress</h1>
 
-      {(() => {
-        // Coach du jour — the daily plan, computed from your actual state
-        const puzzlesLeft = Math.max(0, 3 - solvedToday);
-        const nextBot = BOTS.find((b) => b.elo > s.bestWinElo) || BOTS[BOTS.length - 1];
-        const leastDrill = DRILLS.reduce((min, d) => ((s.drillsDone[d.id] || 0) < (s.drillsDone[min.id] || 0) ? d : min), DRILLS[0]);
-        const items = [
-          { done: puzzlesLeft === 0, label: puzzlesLeft === 0 ? 'Daily puzzles ✓' : `Solve today's ${puzzlesLeft} puzzle${puzzlesLeft > 1 ? 's' : ''}`, page: 'tactics' },
-          { done: dueLines === 0, label: dueLines === 0 ? 'Opening reviews ✓' : `Daily drill: ${dueLines} line${dueLines > 1 ? 's' : ''} due (SRS)`, page: 'openings' },
-          { done: false, label: `Play ${nextBot.emoji} ${nextBot.name} (${nextBot.elo === 3200 ? 'MAX' : nextBot.elo}) — your next ladder step`, page: 'play' },
-          { done: false, label: `One endgame drill: ${leastDrill.name}`, page: 'endgames' },
-        ];
-        return (
-          <div className="panel" style={{ marginBottom: 18, maxWidth: 640, borderColor: 'var(--gold)' }}>
-            <h3>🎯 Coach du jour</h3>
-            {items.map((it, i) => (
-              <p key={i} className="small" style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '7px 0' }}>
-                <span style={{ width: 18 }}>{it.done ? '✅' : '⬜'}</span>
-                <span style={{ flex: 1, textDecoration: it.done ? 'line-through' : 'none', color: it.done ? 'var(--muted)' : 'var(--text)' }}>{it.label}</span>
-                {!it.done && <button className="btn" style={{ padding: '2px 12px' }} onClick={() => setPage(it.page)}>Go →</button>}
-              </p>
+      <div className="progress-top">
+        <section className="panel rep-panel" aria-labelledby="rep-h">
+          <div className="panel-head">
+            <h2 id="rep-h">Your repertoire</h2>
+            <span className="muted small">{studied} of {totalLines} lines studied, {quizzed} tested</span>
+          </div>
+          <p className="muted small rep-note">Each square is one opening line. It fills in as you study it, then takes its colour from your test score.</p>
+          <div className="rep-rows">
+            {ALL.map((o) => {
+              const known = o.lines.filter((l) => s.linesStudied[l.id] || s.quizBest[l.id] != null).length;
+              return (
+                <div className="rep-row" key={o.id}>
+                  <span className="rep-name"><span className={`side-dot ${o.color}`} title={o.color === 'w' ? 'You play White' : 'You play Black'} />{o.name}</span>
+                  <span className="rep-squares" role="img" aria-label={`${known} of ${o.lines.length} lines started`}>
+                    {o.lines.map((l, i) => {
+                      const q = s.quizBest[l.id];
+                      const st = q != null ? (q === 100 ? 'perfect' : 'tested') : s.linesStudied[l.id] ? 'studied' : 'new';
+                      const due = s.srs[l.id] && lineDue(s.srs, l.id);
+                      return <span key={`${l.id}-${i}`} className={`rep-sq ${st} ${due ? 'due' : ''}`} title={`${l.name}: ${q != null ? `best test ${q}%` : st === 'studied' ? 'studied, not tested' : 'not started'}${due ? ', review due' : ''}`} />;
+                    })}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          <div className="rep-key small muted" aria-hidden="true">
+            <span><i className="rep-sq new" />Not started</span><span><i className="rep-sq studied" />Studied</span>
+            <span><i className="rep-sq tested" />Tested</span><span><i className="rep-sq perfect" />100%</span><span><i className="rep-sq studied due" />Review due</span>
+          </div>
+        </section>
+
+        <section className="panel" aria-labelledby="today-h">
+          <h2 id="today-h">Today</h2>
+          <ul className="today-list">
+            {today3.map((it) => (
+              <li key={it.page} className={it.done ? 'done' : ''}>
+                <SectionIcon id={it.page} />
+                <span>{it.label}</span>
+                {it.done ? <Check size={18} aria-label="Done" /> : <button className="btn btn-mini" aria-label={it.label} onClick={() => setPage(it.page)}>Start</button>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+
+      <section className="panel ladder-panel" aria-labelledby="lad-h">
+        <div className="panel-head">
+          <h2 id="lad-h">Opponents</h2>
+          <span className="muted small">{gamesVsBots ? `${gamesVsBots} game${gamesVsBots > 1 ? 's' : ''}: ${vsTotals.w} won, ${vsTotals.d} drawn, ${vsTotals.l} lost` : 'No games played yet'}</span>
+        </div>
+        <div className="ladder-record">
+          {BOTS.map((b) => {
+            const r = s.vsRecord[b.id];
+            return (
+              <div key={b.id} className={`rung-static ${r ? '' : 'unplayed'}`}>
+                <PieceIcon type={b.piece} wood={b.wood} size={60} className={r && r.w ? 'fallen' : ''} />
+                <b>{b.name}</b>
+                <span className="muted small">{r ? `${r.w} won, ${r.l} lost${r.d ? `, ${r.d} drawn` : ''}` : b.elo === 3200 ? 'Max' : b.elo}</span>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <div className="progress-pair">
+        <section className="panel" aria-labelledby="rat-h">
+          <h2 id="rat-h">Puzzles</h2>
+          <p className="big-figure">{s.puzzleRating} <span>puzzle rating</span></p>
+          <Sparkline data={s.puzzleRatingHistory} />
+          <dl className="facts">
+            <div><dt>Solved</dt><dd>{s.tacticsSolved}</dd></div>
+            <div><dt>Right first time</dt><dd>{accuracy != null ? `${accuracy}%` : 'No data yet'}</dd></div>
+            <div><dt>Daily streak</dt><dd>{s.streak} day{s.streak === 1 ? '' : 's'}, best {s.bestStreak}</dd></div>
+            <div><dt>Time Rush record</dt><dd>{s.rushBest}</dd></div>
+          </dl>
+        </section>
+        <section className="panel" aria-labelledby="wk-h">
+          <h2 id="wk-h">Last seven days</h2>
+          <p className="big-figure">{weekTotal} <span>puzzle{weekTotal === 1 ? '' : 's'} solved</span></p>
+          <div className="bars">
+            {days.map((d, i) => (
+              <div className="bar-wrap" key={i} title={`${d.label}: ${d.v}`}>
+                <div className="bar" style={{ height: `${(d.v / maxV) * 100}%`, opacity: d.v ? 1 : 0.25 }} />
+                <div className="bl">{d.label}</div>
+              </div>
             ))}
           </div>
-        );
-      })()}
-
-      <div className="stat-grid">
-        <div className="stat-card"><div className="v">{s.puzzleRating}</div><div className="l">⚡ PUZZLE RATING<Sparkline data={s.puzzleRatingHistory} /></div></div>
-        <div className="stat-card"><div className="v">{gamesVsBots ? `+${vsTotals.w} =${vsTotals.d} −${vsTotals.l}` : '—'}</div><div className="l">🤖 VS BOTS{s.bestWinElo ? ` · BEST WIN ${s.bestWinElo === 3200 ? 'MAX' : s.bestWinElo}` : ''}</div></div>
-        <div className="stat-card"><div className="v">{s.streak}<small> days</small></div><div className="l">🔥 TACTICS STREAK (best: {s.bestStreak})</div></div>
-        <div className="stat-card"><div className="v">{solvedToday}<small> / 3</small></div><div className="l">TODAY'S PUZZLES</div></div>
-        <div className="stat-card"><div className="v">{s.rushBest}</div><div className="l">⚡ TIME RUSH RECORD</div></div>
-        <div className="stat-card"><div className="v">{s.tacticsSolved}</div><div className="l">PUZZLES SOLVED{accuracy != null ? ` · ${accuracy}% first-try` : ''}</div></div>
-        <div className="stat-card"><div className="v">{dueLines}</div><div className="l">📅 LINES DUE FOR REVIEW (SRS)</div></div>
-        <div className="stat-card"><div className="v">{studied}<small> / {totalLines}</small></div><div className="l">LINES STUDIED</div></div>
-        <div className="stat-card"><div className="v">{quizzed}<small> / {totalLines}</small></div><div className="l">LINES QUIZ-TESTED</div></div>
-        <div className="stat-card"><div className="v">{s.gamesAnalyzed}</div><div className="l">GAMES ANALYZED</div></div>
-        <div className="stat-card"><div className="v">{drillsDone}<small> / {DRILLS.length}</small></div><div className="l">ENDGAME DRILLS MASTERED</div></div>
-        <div className="stat-card"><div className="v">{PUZZLES.length}</div><div className="l">PATTERNS IN THE LIBRARY</div></div>
+          <dl className="facts">
+            <div><dt>Games reviewed</dt><dd>{s.gamesAnalyzed}</dd></div>
+            <div><dt>Endgame drills mastered</dt><dd>{drillsDone} of {DRILLS.length}</dd></div>
+          </dl>
+        </section>
       </div>
 
-      <div className="panel" style={{ marginTop: 18, maxWidth: 520 }}>
-        <h3>Tactics — last 7 days</h3>
-        <div className="bars">
-          {days.map((d, i) => (
-            <div className="bar-wrap" key={i}>
-              <div className="bar" style={{ height: `${(d.v / maxV) * 100}%`, opacity: d.v ? 1 : 0.18 }} />
-              <div className="bl">{d.label}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="panel" style={{ marginTop: 18, maxWidth: 560 }}>
-        <h3>Weakness heatmap — avg centipawn loss by game phase</h3>
+      <div className="panel" style={{ marginTop: 16 }}>
+        <h3>Where you lose ground, in centipawns per move</h3>
         {s.cplProfile.count.every((c) => !c) ? (
-          <p className="small muted">Analyze a few games (Game Analyzer) and your weak phase shows up here.</p>
+          <p className="small muted">Analyze a few games in Game review and your weak phase shows up here.</p>
         ) : (() => {
           const labels = ['Moves 1-10', '11-20', '21-30', '31+'];
           const avgs = s.cplProfile.count.map((c, i) => (c ? Math.round(s.cplProfile.sum[i] / c) : 0));
@@ -115,12 +169,12 @@ export default function Dashboard() {
               <div className="bars" style={{ height: 70 }}>
                 {avgs.map((a, i) => (
                   <div className="bar-wrap" key={i}>
-                    <div className="bar" style={{ height: `${(a / maxA) * 100}%`, opacity: a ? 1 : 0.18, background: i === worst ? 'linear-gradient(180deg,#e06c6c,#a84444)' : undefined }} />
+                    <div className="bar" style={{ height: `${(a / maxA) * 100}%`, opacity: a ? 1 : 0.18, background: i === worst ? 'var(--bad)' : undefined }} />
                     <div className="bl">{labels[i]}<br />{a} cp</div>
                   </div>
                 ))}
               </div>
-              <p className="small" style={{ marginTop: 10 }}>📌 You bleed the most in <b>{labels[worst].toLowerCase()}</b> — focus on {advice}.</p>
+              <p className="small" style={{ marginTop: 10 }}>You bleed the most in <b>{labels[worst].toLowerCase()}</b> — focus on {advice}.</p>
             </>
           );
         })()}
@@ -134,8 +188,8 @@ export default function Dashboard() {
         const maxC = Math.max(...top.map(([, c]) => c));
         const lead = MOTIF_META[top[0][0]];
         return (
-          <div className="panel" style={{ marginTop: 18, maxWidth: 560 }}>
-            <h3>Recurring weaknesses — from your analyzed games</h3>
+          <div className="panel" style={{ marginTop: 16 }}>
+            <h3>Mistakes that keep coming back</h3>
             {top.map(([k, c]) => {
               const mm = MOTIF_META[k]; if (!mm) return null;
               const rc = recent[k] || 0;
@@ -145,38 +199,23 @@ export default function Dashboard() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
                     <span className="small">
                       <span style={{ marginRight: 5 }}>{mm.icon}</span><b>{mm.label}</b>
-                      {tr && tr.dir === 'down' && <span className="chip green" style={{ marginLeft: 7, padding: '1px 7px' }} title={`${tr.olderAvg}/game → ${tr.newerAvg}/game over your recent window`}>↘ improving</span>}
-                      {tr && tr.dir === 'up' && <span className="chip red" style={{ marginLeft: 7, padding: '1px 7px' }} title={`${tr.olderAvg}/game → ${tr.newerAvg}/game over your recent window`}>↗ rising</span>}
+                      {tr && tr.dir === 'down' && <span className="chip green" style={{ marginLeft: 7, padding: '1px 7px' }} title={`${tr.olderAvg}/game → ${tr.newerAvg}/game over your recent window`}>improving</span>}
+                      {tr && tr.dir === 'up' && <span className="chip red" style={{ marginLeft: 7, padding: '1px 7px' }} title={`${tr.olderAvg}/game → ${tr.newerAvg}/game over your recent window`}>rising</span>}
                     </span>
                     <span className="small muted" style={{ fontFamily: 'var(--mono)' }}>{c}× {rc > 0 && <span className="chip red" style={{ marginLeft: 6, padding: '1px 7px' }}>{rc} recent</span>}</span>
                   </div>
-                  <div className="train-cat-bar" style={{ marginTop: 4 }}><div style={{ width: `${(c / maxC) * 100}%`, background: 'linear-gradient(90deg,var(--bad),#e58f2a)' }} /></div>
+                  <div className="train-cat-bar" style={{ marginTop: 4 }}><div style={{ width: `${(c / maxC) * 100}%`, background: 'var(--bad)' }} /></div>
                 </div>
               );
             })}
-            <p className="small" style={{ marginTop: 12, marginBottom: 0 }}>📌 Your biggest leak is <b>{lead.label.toLowerCase()}</b> — {lead.advice}</p>
+            <p className="small" style={{ marginTop: 12, marginBottom: 0 }}>Your biggest leak is <b>{lead.label.toLowerCase()}</b> — {lead.advice}</p>
           </div>
         );
       })()}
 
-      {gamesVsBots > 0 && (
-        <div className="panel" style={{ marginTop: 18, maxWidth: 560 }}>
-          <h3>Bot ladder</h3>
-          {BOTS.filter((b) => s.vsRecord[b.id]).map((b) => {
-            const r = s.vsRecord[b.id];
-            return (
-              <p key={b.id} className="small" style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-                <span className="muted">{b.emoji} {b.name} ({b.elo === 3200 ? 'MAX' : b.elo})</span>
-                <span><b style={{ color: 'var(--good)' }}>+{r.w}</b> <span className="muted">={r.d}</span> <b style={{ color: 'var(--bad)' }}>−{r.l}</b></span>
-              </p>
-            );
-          })}
-        </div>
-      )}
-
-      <div className="panel" style={{ marginTop: 18, maxWidth: 560 }}>
-        <h3>Repertoire — quiz scores & next review</h3>
-        {quizzed === 0 && <p className="small muted">No quizzes yet — Opening Explorer → "Quiz me".</p>}
+      <div className="panel" style={{ marginTop: 16 }}>
+        <h3>Test scores by line</h3>
+        {quizzed === 0 && <p className="small muted">No tests yet. Open a line in Openings and choose Quiz me.</p>}
         {ALL.map((o) =>
           o.lines.filter((l) => s.quizBest[l.id] != null).map((l) => (
             <p key={l.id} className="small" style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>

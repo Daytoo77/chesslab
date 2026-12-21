@@ -1,11 +1,11 @@
 {
-  "name": "ChessLab — Training Suite",
+  "name": "ChessLab",
   "short_name": "ChessLab",
   "description": "Personal chess training: tactics, openings, analysis, endgames.",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#0a0f1b",
-  "theme_color": "#0d1322",
+  "background_color": "#0f1c17",
+  "theme_color": "#0f1c17",
   "icons": [
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]

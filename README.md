@@ -2,6 +2,12 @@
 
 ChessLab is a personal chess training app (React + Vite) with an offline game review: Stockfish 17.1 lite runs as WASM in a Web Worker, and every move is graded by a **win-probability based classifier** (Brilliant, Great, Best, Excellent, Good, Book, Inaccuracy, Miss, Mistake, Blunder) with per-side accuracy, a game rating and mistake-motif tagging. The review logic lives in [`packages/review-core`](packages/review-core) — engine-agnostic, plain-JSON output.
 
+## v25 — "Felt and boxwood" redesign
+- **The opponent ladder is a set of 3D chess pieces.** Two bots per piece type, boxwood then ebony, from pawns (400) to kings (full strength). The one you choose steps forward; the ones you have beaten lie on the board. It stands on your own board theme. Click, drag, or use the arrow keys. The pieces are generated in code (`src/pieces`), so there are no model files, and the scene only renders while something moves.
+- **New look**: felt-green grounds, one boxwood accent, Figtree (bundled, OFL) and one icon set in place of emoji and indigo glass. Dark and light themes.
+- **Progress page rebuilt** around your repertoire: one square per opening line, coloured by study and test results.
+- SW → `chesslab-v27`.
+
 ## v24 — review-core package + licensing
 - **`packages/review-core`** (`@chesslab/review-core`, npm workspace): classification, accuracy, MultiPV analysis + brilliant re-verification, motif tagging, commentary, thresholds and coach context builders. `reviewGame(pgn, { engine, color })` returns a plain-JSON review; `engine` is a small adapter — `analyse(fen, { multipv, movetime }) → lines` — so the core knows nothing about Web Workers or Stockfish loading. The app's Stockfish worker pool is one adapter (`src/stockfishAdapter.js`).
 - **Behaviour locked by a golden test**: the pre-extraction analyzer's output for 6 game/colour/pool cases, recorded with a deterministic fake engine, must be reproduced exactly.

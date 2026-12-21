@@ -103,8 +103,8 @@ export default function Play() {
     g.header('Event', opts.label ? `ChessLab — ${opts.label}` : 'ChessLab vs Bot');
     g.header('Site', 'ChessLab');
     g.header('Date', new Date().toISOString().slice(0, 10).replace(/-/g, '.'));
-    g.header('White', color === 'w' ? 'Selim' : `${chosen.name} (${chosen.elo})`);
-    g.header('Black', color === 'b' ? 'Selim' : `${chosen.name} (${chosen.elo})`);
+    g.header('White', color === 'w' ? 'You' : `${chosen.name} (${chosen.elo})`);
+    g.header('Black', color === 'b' ? 'You' : `${chosen.name} (${chosen.elo})`);
     if (opts.startFen) { g.header('SetUp', '1'); g.header('FEN', opts.startFen); }
     g.__startFen = opts.startFen || null;
     g.__label = opts.label || null;
@@ -389,7 +389,7 @@ export default function Play() {
         <div className="board-col">
           <PlayerBar
             position="top"
-            name={youOnBottom ? bot.name : 'Selim'}
+            name={youOnBottom ? bot.name : 'You'}
             icon={youOnBottom ? botIcon : null}
             isThinking={youOnBottom && thinking}
             active={!turnIsUser && phase === 'playing'}
@@ -416,7 +416,7 @@ export default function Play() {
 
           <PlayerBar
             position="bottom"
-            name={youOnBottom ? 'Selim' : bot.name}
+            name={youOnBottom ? 'You' : bot.name}
             icon={youOnBottom ? null : botIcon}
             isThinking={!youOnBottom && thinking}
             active={turnIsUser}

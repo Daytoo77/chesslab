@@ -31,8 +31,9 @@ export default function Dashboard() {
   const setPage = useUi((u) => u.setPage);
   const ALL = mergeOpenings(OPENINGS, s.customLines);
   const totalLines = ALL.reduce((n, o) => n + o.lines.length, 0);
-  const studied = Object.keys(s.linesStudied).length;
-  const quizzed = Object.keys(s.quizBest).length;
+  const lineIds = ALL.flatMap((o) => o.lines.map((l) => l.id)); // ignores lines that were since removed
+  const studied = lineIds.filter((id) => s.linesStudied[id]).length;
+  const quizzed = lineIds.filter((id) => s.quizBest[id] != null).length;
   const drillsDone = Object.keys(s.drillsDone).length;
   const today = dayKey();
   const solvedToday = s.todayKey === today ? s.solvedToday.length : 0;

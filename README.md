@@ -15,7 +15,7 @@ A chess training app that runs in your browser. Play twelve bots, review your ga
 | **Play** | Twelve bots, from about 400 to full-strength Stockfish. A red line shows your playing level, worked out from your results against them. |
 | **Game review** | Paste a PGN, or fetch recent games from chess.com or lichess. Each move is graded, with accuracy for both sides, and your mistakes become puzzles. |
 | **Tactics** | Daily puzzles, a timed rush, repetition cycles (Woodpecker), and puzzles from your own blunders. |
-| **Openings** | Bishop's Opening, Alien Gambit, Vienna, Caro-Kann and Slav, with spaced-repetition quizzes and PGN import. |
+| **Openings** | Ruy Lopez, Alien Gambit, Vienna, Caro-Kann and Slav, with spaced-repetition quizzes and PGN import. |
 | **Endgames** | Five drills with randomised positions, checked against the Syzygy tablebase when online. |
 | **Training plan and progress** | Guided sessions, a weekly study plan, and a map of which opening lines you know. |
 

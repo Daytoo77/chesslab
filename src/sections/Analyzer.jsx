@@ -23,7 +23,7 @@ import { fetchChessCom, fetchLichess } from '../gameImport.js';
 import { sounds, playClassified } from '../sounds.js';
 
 const SAMPLE_PGN = `[Event "Sample game"]
-[White "Selim"]
+[White "You"]
 [Black "Opponent"]
 
 1. e4 e5 2. Bc4 Nf6 3. d3 Bc5 4. Nf3 d6 5. O-O Bg4 6. h3 Bh5 7. g4 Bg6

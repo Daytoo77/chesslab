@@ -89,37 +89,6 @@ export const LONDON = {
 };
 
 export const EXTRA_LINES = {
-  bishops: [
-    {
-      id: 'bo-bc5',
-      name: '2...Bc5 — Italian with the extra c3/d4 punch',
-      moves: [
-        { san: 'e4' },
-        { san: 'e5' },
-        { san: 'Bc4' },
-        { san: 'Bc5', why: 'The symmetric reply — now you get an Italian where YOU chose the move order.' },
-        { san: 'd3' },
-        { san: 'Nf6' },
-        { san: 'Nf3' },
-        { san: 'd6' },
-        { san: 'c3', why: 'The standard recipe: prepare d4 and the b3/c2 retreat ladder.' },
-        { san: 'a6' },
-        { san: 'O-O' },
-        { san: 'Ba7' },
-        { san: 'Re1', why: 'Re1 before d4: the rook supports the center push and discourages tricks on e4.' },
-        { san: 'O-O' },
-        { san: 'Bb3', why: 'Out of reach of ...Na5 and ...d5 tempo tricks — same prophylaxis as the main line.' },
-        { san: 'Nc6' },
-        { san: 'Nbd2' },
-        { san: 'Be6' },
-        { san: 'Nf1', why: 'The famous Italian knight tour: d2–f1–g3–f5. Black can see it coming and still can\'t stop it.' },
-        { san: 'Bxb3' },
-        { san: 'Qxb3', why: 'The queen lands actively: b7 and f7 are both on the menu. Continue Ng3, d4 with a risk-free pull.' },
-        { san: 'Qd7' },
-        { san: 'Ng3' },
-      ],
-    },
-  ],
   caro: [
     {
       id: 'ck-fantasy',

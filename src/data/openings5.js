@@ -99,7 +99,7 @@ export const VIENNA = {
         { san: 'Nc3' }, { san: 'Nc6' },
         { san: 'Bc4', why: 'Against 2...Nc6 the gambit is less clean (3.f4 Nf6! is fine for Black) — so play YOUR bishop move. This is Bishop\'s Opening knowledge recycled.' },
         { san: 'Nf6' },
-        { san: 'd3', why: 'Guard e4, keep f4 in reserve. You know these squares from the Bishop\'s Opening main line.' },
+        { san: 'd3', why: 'Guard e4, keep f4 in reserve. It is the same quiet setup as a slow Italian.' },
         { san: 'Bc5' },
         { san: 'f4', why: 'There it is anyway — now under perfect conditions: e4 is covered twice and Black\'s bishop bites on granite at c5.' },
         { san: 'd6' },

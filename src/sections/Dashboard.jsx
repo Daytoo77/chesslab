@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Profile from './Profile.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import { Check } from 'lucide-react';
 import SectionIcon from '../components/SectionIcon.jsx';
@@ -27,6 +28,7 @@ function Sparkline({ data, w = 220, h = 44 }) {
 
 export default function Dashboard() {
   const s = useStats();
+  const { progressTab, setProgressTab } = useUi();
   const [confirmReset, setConfirmReset] = useState(false);
   const setPage = useUi((u) => u.setPage);
   const ALL = mergeOpenings(OPENINGS, s.customLines);
@@ -63,7 +65,13 @@ export default function Dashboard() {
   return (
     <div>
       <h1 className="page-title">Progress</h1>
+      <div className="tabs" role="tablist" aria-label="Progress in">
+        {[['app', 'ChessLab'], ['chesscom', 'chess.com']].map(([id, label]) => (
+          <button key={id} role="tab" aria-selected={progressTab === id} className={`tab ${progressTab === id ? 'active' : ''}`} onClick={() => setProgressTab(id)}>{label}</button>
+        ))}
+      </div>
 
+      {progressTab === 'chesscom' ? <Profile /> : <>
       <div className="progress-top">
         <section className="panel rep-panel" aria-labelledby="rep-h">
           <div className="panel-head">
@@ -239,6 +247,7 @@ export default function Dashboard() {
           title="Reset all progress?" description="Your stats, streaks and opening reviews are erased. This can't be undone."
           confirmLabel="Reset" onConfirm={() => s.resetAll()} />
       </div>
+      </>}
     </div>
   );
 }

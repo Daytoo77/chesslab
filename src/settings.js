@@ -36,6 +36,8 @@ export const useSettings = create(
       autoQueen: false,      // skip the promotion picker
       evalBarPlay: false,    // live eval bar while playing vs a bot
       hifiSound: true,       // richer sound set
+      chessUser: '',         // chess.com username for the profile report (public data)
+      chessSyncedAt: 0,
       geminiKey: '',         // AI coach key — lives ONLY in this browser's localStorage
       boardHl: 'normal',     // board highlight intensity: subtle | normal | bold
       uiScale: 100,          // root font-size %, for larger text / small screens
@@ -70,6 +72,11 @@ export const useUi = create((set) => ({
   playRequest: null, // { fen, color, name } — start a bot game from a repertoire position
   requestPlay: (fen, color, name) => set({ playRequest: { fen, color, name }, page: 'play' }),
   consumePlay: () => set({ playRequest: null }),
+  openingRequest: null, // opening id — jump to that repertoire
+  requestOpening: (id) => set({ openingRequest: id || null, page: 'openings' }),
+  consumeOpening: () => set({ openingRequest: null }),
+  progressTab: 'app',   // app | chesscom
+  setProgressTab: (progressTab) => set({ progressTab }),
   tacticsRequest: null, // { motif?, mode? } — jump into Tactics preloaded (analyzer/queue bridge)
   requestTactics: (req) => set({ tacticsRequest: req || {}, page: 'tactics' }),
   consumeTactics: () => set({ tacticsRequest: null }),

@@ -82,6 +82,15 @@ export default function Openings() {
     setLineId(id); setPly(0); setMode('study');
   }
 
+  // jump here from the profile report
+  const openingRequest = useUi((u) => u.openingRequest);
+  const consumeOpening = useUi((u) => u.consumeOpening);
+  useEffect(() => {
+    if (!openingRequest) return;
+    if (ALL.some((o) => o.id === openingRequest)) { pickOpening(openingRequest); setPanelTab('lines'); }
+    consumeOpening();
+  }, [openingRequest]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // ----- study -----
   const studyGame = new Chess();
   let lastStudyMove = null;

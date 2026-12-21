@@ -22,7 +22,7 @@ import { buildCoachContext } from './src/coach.js';
 import { openingName } from './src/openingBook.js';
 import { PARITY_CONFIG } from './src/parityConfig.js';
 
-export { analyzePgn, localToUnified } from './src/analysis.js';
+export { analyzePgn, localToUnified, sacInvestment } from './src/analysis.js';
 export {
   winPct, calibratedWinPct, moveAccuracy, gameAccuracy, capsAccuracy, volatilityWeight,
   estimateElo, ratingFromAccuracy, tagFromWinDrop, classifyMove,

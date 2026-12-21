@@ -465,9 +465,8 @@ export default function Openings() {
             {panelTab === 'coach' && mode === 'study' && (
               <CoachChat
                 getContext={() => buildOpeningContext({ fen: studyGame.fen(), openingName: opening.name, lineName: line.name, summary: opening.summary, moves: line.moves, ply, userColor })}
-                badge="Gemini · knows this opening"
                 intro="Stepping through the line? Ask the coach to explain the position you're in — the plans, the ideas, why each move is played. It reads the repertoire's own notes."
-                keyBlurb="Get a Gemini-powered coach to explain every position in this opening — the plans, the threats, the ideas behind each move."
+                keyBlurb="Ask about any position in this opening: the plans, the threats and the idea behind each move."
                 placeholder="Ask about this position… e.g. why do we play this move?"
                 suggestions={[
                   ply === 0 ? "What's the big idea of this opening?" : 'Explain the position we\'re in right now.',

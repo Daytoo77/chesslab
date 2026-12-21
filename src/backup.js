@@ -1,7 +1,8 @@
 // Full-progress backup: export/import every ChessLab store as one JSON file.
 // Pure functions over a storage-like object (localStorage in the app, a plain
-// mock in tests). The Gemini API key is ALWAYS stripped from exports so a
-// backup file is safe to move between devices or share.
+// mock in tests). API keys live in their own store (chesslab_coach_v1), which is
+// deliberately not in this list: a backup can neither carry nor replace them.
+// Keys saved by versions before v28 are stripped from the settings as well.
 const STORE_KEYS = ['chesslab_stats_v2', 'chesslab_settings_v1', 'chesslab_muted'];
 export const BACKUP_SCHEMA = 1;
 

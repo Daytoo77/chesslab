@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Popover as PopoverPrimitive } from 'radix-ui';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select.jsx';
+import CoachSettings from './CoachSettings.jsx';
 import { Switch } from '@/components/ui/switch.jsx';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group.jsx';
 import { isMuted, setMuted } from '../sounds.js';
@@ -88,11 +89,10 @@ export default function Settings() {
       {toggle('cbSafe', 'Colorblind-safe colors', 'Okabe-Ito palette for move classifications')}
       <Row label="Sounds"><Switch checked={!muted} onCheckedChange={(v) => { setMuted(!v); setMutedState(!v); }} /></Row>
       <Row label="Blindfold mode"><Switch checked={blindfold} onCheckedChange={toggleBlindfold} /></Row>
-      <label className="settings-row settings-block">
-        <span>Gemini API key <span style={{ color: 'var(--sub)' }}>· AI coach</span></span>
-        <input type="password" className="key-input" placeholder="stored only on this device"
-          value={settings.geminiKey} onChange={(e) => settings.set({ geminiKey: e.target.value })} />
-      </label>
+      <details className="settings-coach">
+        <summary>AI coach</summary>
+        <CoachSettings />
+      </details>
       <div className="settings-row settings-block">
         <span>Progress backup <span style={{ color: 'var(--sub)' }}>· all stats & settings</span></span>
         <div className="btn-row" style={{ marginTop: 6 }}>

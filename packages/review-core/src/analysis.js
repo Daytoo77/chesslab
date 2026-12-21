@@ -18,7 +18,7 @@ const stripSan = (s) => s.replace(/[+#?!]/g, '');
 // Net material (centipawns) the side that just moved hands to the opponent:
 // the most the opponent can win with a single capture, minus our best
 // immediate recapture on that square. A real sacrifice => >= ~200.
-function sacInvestment(fenAfterMove) {
+export function sacInvestment(fenAfterMove) {
   let worst = 0;
   try {
     const g = new Chess(fenAfterMove); // opponent to move

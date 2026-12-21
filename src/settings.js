@@ -38,7 +38,6 @@ export const useSettings = create(
       hifiSound: true,       // richer sound set
       chessUser: '',         // chess.com username for the profile report (public data)
       chessSyncedAt: 0,
-      geminiKey: '',         // AI coach key — lives ONLY in this browser's localStorage
       boardHl: 'normal',     // board highlight intensity: subtle | normal | bold
       uiScale: 100,          // root font-size %, for larger text / small screens
       cbSafe: false,         // colorblind-safe move-classification palette (Okabe-Ito)

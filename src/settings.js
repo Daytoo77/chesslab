@@ -23,7 +23,7 @@ export const useSettings = create(
   persist(
     (set) => ({
       boardTheme: 'classic', // Classic Green by default
-      appTheme: 'dark',      // dark | light
+      appTheme: 'light',     // dark | light
       pieceSet: 'classic',   // classic | unicode
       showLegal: true,       // legal-move dots on click/drag
       coords: true,          // board coordinates
@@ -37,7 +37,12 @@ export const useSettings = create(
       cbSafe: false,         // colorblind-safe move-classification palette (Okabe-Ito)
       set: (patch) => set(patch),
     }),
-    { name: 'chesslab_settings_v1' }
+    {
+      name: 'chesslab_settings_v1',
+      // v26 is designed on paper first: move saved settings to the light theme once
+      version: 1,
+      migrate: (saved) => ({ ...saved, appTheme: 'light' }),
+    }
   )
 );
 

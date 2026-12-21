@@ -2,7 +2,6 @@ import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import { Settings as SettingsIcon } from 'lucide-react';
 import SectionIcon from './components/SectionIcon.jsx';
-import PieceIcon from './pieces/PieceIcon.jsx';
 import { getPlayEngine } from './stockfish.js';
 import Play from './sections/Play.jsx';
 import Tactics from './sections/Tactics.jsx';
@@ -17,15 +16,14 @@ import { useSettings, useUi, BOARD_THEMES } from './settings.js';
 import { exportBackup, importBackup } from './backup.js';
 
 const SECTIONS = [
-  { id: 'play', label: 'Play', short: 'Play', comp: Play, group: 'Play' },
-  { id: 'tactics', label: 'Tactics', short: 'Tactics', comp: Tactics, group: 'Train' },
-  { id: 'openings', label: 'Openings', short: 'Openings', comp: Openings, group: 'Train' },
-  { id: 'endgames', label: 'Endgames', short: 'Endgames', comp: Endgames, group: 'Train' },
-  { id: 'train', label: 'Training plan', short: 'Plan', comp: Train, group: 'Train' },
-  { id: 'analyzer', label: 'Game review', short: 'Review', comp: Analyzer, group: 'Analyze' },
-  { id: 'dashboard', label: 'Progress', short: 'Progress', comp: Dashboard, group: 'Analyze' },
+  { id: 'play', label: 'Play', short: 'Play', comp: Play },
+  { id: 'tactics', label: 'Tactics', short: 'Tactics', comp: Tactics },
+  { id: 'openings', label: 'Openings', short: 'Openings', comp: Openings },
+  { id: 'endgames', label: 'Endgames', short: 'Endgames', comp: Endgames },
+  { id: 'train', label: 'Training plan', short: 'Plan', comp: Train },
+  { id: 'analyzer', label: 'Game review', short: 'Review', comp: Analyzer },
+  { id: 'dashboard', label: 'Progress', short: 'Progress', comp: Dashboard },
 ];
-const NAV_GROUPS = ['Play', 'Train', 'Analyze'];
 
 // Enter-only page animation. Deliberately NO AnimatePresence/exit around pages:
 // mode="wait" gates the swap on the exit animation finishing, which hangs the
@@ -51,9 +49,9 @@ function Settings({ onClose }) {
     <motion.div
       className="settings-pop"
       onClick={(e) => e.stopPropagation()}
-      initial={{ opacity: 0, scale: 0.94, y: 6 }}
+      initial={{ opacity: 0, scale: 0.96, y: -4 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.96, y: 4, transition: { duration: 0.12, ease: [0.23, 1, 0.32, 1] } }}
+      exit={{ opacity: 0, scale: 0.96, y: -4, transition: { duration: 0.12, ease: [0.23, 1, 0.32, 1] } }}
       transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
     >
       <h3>Settings</h3>
@@ -186,36 +184,26 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
     <div className="app" onClick={() => showSettings && setShowSettings(false)}>
-      <aside className="sidebar">
-        <div className="brand">
-          <PieceIcon type="n" wood="box" size={34} fit />
-          <span className="brand-name">ChessLab</span>
-        </div>
-        <nav className="nav">
-          {NAV_GROUPS.map((g) => (
-            <React.Fragment key={g}>
-              <div className="nav-group">{g}</div>
-              {SECTIONS.filter((s) => s.group === g).map((s) => (
-                <button key={s.id} className={page === s.id ? 'active' : ''} aria-label={s.label} aria-current={page === s.id ? 'page' : undefined} onClick={() => setPage(s.id)}>
-                  <span className="icon"><SectionIcon id={s.id} size={19} /></span>
-                  <span className="nav-label">{s.label}</span>
-                  <span className="nav-short" aria-hidden="true">{s.short}</span>
-                </button>
-              ))}
-            </React.Fragment>
+      <header className="topbar">
+        <span className="brand">ChessLab</span>
+        <nav className="nav" aria-label="Sections">
+          {SECTIONS.map((s) => (
+            <button key={s.id} className={page === s.id ? 'active' : ''} aria-label={s.label} aria-current={page === s.id ? 'page' : undefined} onClick={() => setPage(s.id)}>
+              <span className="icon"><SectionIcon id={s.id} size={18} /></span>
+              <span className="nav-label">{s.label}</span>
+              <span className="nav-short" aria-hidden="true">{s.short}</span>
+            </button>
           ))}
         </nav>
-        <div className="sidebar-foot">
-          <div style={{ position: 'relative' }}>
-            <button className="btn settings-btn" aria-label="Settings" aria-expanded={showSettings} onClick={(e) => { e.stopPropagation(); setShowSettings(!showSettings); }}>
-              <SettingsIcon size={18} strokeWidth={1.8} aria-hidden="true" /><span className="settings-label">Settings</span>
-            </button>
-            <AnimatePresence>
-              {showSettings && <Settings onClose={() => setShowSettings(false)} />}
-            </AnimatePresence>
-          </div>
+        <div className="settings-wrap">
+          <button className="settings-btn" aria-label="Settings" aria-expanded={showSettings} onClick={(e) => { e.stopPropagation(); setShowSettings(!showSettings); }}>
+            <SettingsIcon size={18} strokeWidth={1.6} aria-hidden="true" /><span className="settings-label">Settings</span>
+          </button>
+          <AnimatePresence>
+            {showSettings && <Settings onClose={() => setShowSettings(false)} />}
+          </AnimatePresence>
         </div>
-      </aside>
+      </header>
       <main className="main">
         <motion.div key={page} {...PAGE_ANIM}>
           <Current />

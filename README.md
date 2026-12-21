@@ -2,6 +2,11 @@
 
 ChessLab is a personal chess training app (React + Vite) with an offline game review: Stockfish 17.1 lite runs as WASM in a Web Worker, and every move is graded by a **win-probability based classifier** (Brilliant, Great, Best, Excellent, Good, Book, Inaccuracy, Miss, Mistake, Blunder) with per-side accuracy, a game rating and mistake-motif tagging. The review logic lives in [`packages/review-core`](packages/review-core) — engine-agnostic, plain-JSON output.
 
+## v26 — the rating line
+- **Play is one vertical rating line.** Every bot sits at its rating; a red rule marks your playing level, computed from your results against them (`src/level.js`). Before your first game it shows your puzzle rating, dashed and labelled as such.
+- Top navigation instead of a sidebar; paper-and-ink surfaces, underlines and hairlines instead of cards and filled chips. Light is the default (saved settings move to it once; Settings switches back).
+- The v25 3D scene and `three` are gone. SW → `chesslab-v28`.
+
 ## v25 — "Felt and boxwood" redesign
 - **The opponent ladder is a set of 3D chess pieces.** Two bots per piece type, boxwood then ebony, from pawns (400) to kings (full strength). The one you choose steps forward; the ones you have beaten lie on the board. It stands on your own board theme. Click, drag, or use the arrow keys. The pieces are generated in code (`src/pieces`), so there are no model files, and the scene only renders while something moves.
 - **New look**: felt-green grounds, one boxwood accent, Figtree (bundled, OFL) and one icon set in place of emoji and indigo glass. Dark and light themes.

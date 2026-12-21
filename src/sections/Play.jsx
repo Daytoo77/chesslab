@@ -9,6 +9,7 @@ import SetupScreen, { recordLine } from '../components/play/SetupScreen.jsx';
 import GameOverCard from '../components/play/GameOverCard.jsx';
 import ChecklistAid from '../components/play/ChecklistAid.jsx';
 import { BOTS } from '../data/bots.js';
+import { playingLevel, nextOpponent } from '../level.js';
 import { getStockfish, getPlayEngine } from '../stockfish.js';
 import { openingName } from '@chesslab/review-core';
 import { fig } from '../figurine.js';
@@ -26,7 +27,10 @@ export default function Play() {
   const consumePlay = useUi((u) => u.consumePlay);
 
   // ---- setup state ----
-  const [botId, setBotId] = useState('b1000');
+  const [botId, setBotId] = useState(() => {
+    const s = useStats.getState();
+    return nextOpponent(s.vsRecord, BOTS, playingLevel(s.vsRecord, BOTS) ?? s.puzzleRating).id;
+  });
   const [colorChoice, setColorChoice] = useState('white'); // white | black | random
   const [tcId, setTcId] = useState('none');
 

@@ -6,6 +6,7 @@ import { OPENINGS } from '../data/openings.js';
 import { mergeOpenings } from '../data/openings2.js';
 import { DRILLS } from '../data/endgames.js';
 import { BOTS } from '../data/bots.js';
+import { playingLevel, nextOpponent } from '../level.js';
 import { useStats, dayKey, lineDue, weaknessTop, weaknessRecent } from '../store.js';
 import { MOTIF_META } from '@chesslab/review-core';
 import { motifTrends } from '../queue.js';
@@ -46,7 +47,7 @@ export default function Dashboard() {
   const gamesVsBots = vsTotals.w + vsTotals.d + vsTotals.l;
 
   const puzzlesLeft = Math.max(0, 3 - solvedToday);
-  const nextBot = BOTS.find((b) => b.elo > s.bestWinElo) || BOTS[BOTS.length - 1];
+  const nextBot = nextOpponent(s.vsRecord, BOTS, playingLevel(s.vsRecord, BOTS) ?? s.puzzleRating);
   const leastDrill = DRILLS.reduce((min, d) => ((s.drillsDone[d.id] || 0) < (s.drillsDone[min.id] || 0) ? d : min), DRILLS[0]);
   const today3 = [
     { done: puzzlesLeft === 0, label: puzzlesLeft === 0 ? "Today's puzzles solved" : `Solve ${puzzlesLeft} puzzle${puzzlesLeft > 1 ? 's' : ''}`, page: 'tactics' },

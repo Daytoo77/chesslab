@@ -25,4 +25,15 @@ export const PARITY_CONFIG = {
     inaccuracyMax: 10,
     mistakeMax: 20,
   },
+  // Game accuracy: 100 minus a saturating penalty for win% lost, averaged over a
+  // player's moves. Fitted by non-negative least squares on 224 chess.com game
+  // scores (Feb-Sep 2026, Stockfish 17.1 lite, 150k nodes a position), form and
+  // slope chosen by five-fold validation inside those months. On 46 later games
+  // it had never seen, mean error fell from 7.75 to 5.90 points; at 8k nodes a
+  // position there was no gain. See benchmark/accuracy-2026-12.md.
+  accuracy: {
+    slope: 0.0025,        // cp -> win%, flatter than the grading curve
+    decidedFloor: 0.35,   // weight of a move once the game is already decided
+    terms: [[10, 65.198], [25, 125.463], [60, 79.916]], // [scale in win%, points]
+  },
 };

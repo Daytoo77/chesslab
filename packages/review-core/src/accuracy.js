@@ -60,6 +60,25 @@ export function volatilityWeight(winWindow) {
   return Math.max(0.5, Math.min(10, sd));
 }
 
+// Game accuracy for one player. moves: [{ before, after, lossless }] with evals in
+// centipawns from the mover's side; lossless = the engine's own choice.
+// Exactly 100 when nothing was lost, and a worse move never scores higher.
+export function matchAccuracy(moves) {
+  if (!moves.length) return null;
+  const { slope, decidedFloor, terms } = PARITY_CONFIG.accuracy;
+  const clamp = (x) => Math.max(-1000, Math.min(1000, x));
+  const win = (cp) => 100 / (1 + Math.exp(-slope * cp));
+  let sum = 0, weights = 0;
+  for (const m of moves) {
+    const b = clamp(m.before), p = winPct(b) / 100;
+    const w = decidedFloor + (1 - decidedFloor) * 4 * p * (1 - p);
+    const lost = m.lossless ? 0 : Math.max(0, win(b) - win(clamp(b - clamp(m.before - m.after))));
+    weights += w;
+    for (const [scale, points] of terms) sum += w * points * (1 - Math.exp(-lost / scale));
+  }
+  return Math.round(Math.max(0, Math.min(100, 100 - sum / weights)) * 10) / 10;
+}
+
 // ACPL -> estimated performance rating (heuristic interpolation)
 const ELO_TABLE = [[5, 2900], [10, 2600], [15, 2400], [20, 2250], [25, 2100], [35, 1900], [45, 1700], [60, 1500], [80, 1300], [100, 1150], [130, 950], [170, 750], [250, 500], [400, 300]];
 export function estimateElo(acpl) {

@@ -24,7 +24,7 @@ import { PARITY_CONFIG } from './src/parityConfig.js';
 
 export { analyzePgn, localToUnified, sacInvestment } from './src/analysis.js';
 export {
-  winPct, calibratedWinPct, moveAccuracy, gameAccuracy, capsAccuracy, volatilityWeight,
+  winPct, calibratedWinPct, moveAccuracy, gameAccuracy, matchAccuracy, capsAccuracy, volatilityWeight,
   estimateElo, ratingFromAccuracy, tagFromWinDrop, classifyMove,
 } from './src/accuracy.js';
 export { MOTIF_META, MOTIF_PUZZLE_HINT, classifyMotifs, parseClocks, tallyMotifs } from './src/motifs.js';

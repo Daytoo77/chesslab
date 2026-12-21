@@ -6,7 +6,7 @@
 // The engine is injected as an adapter (see index.js) — this module knows
 // nothing about Web Workers, UCI or how Stockfish is loaded.
 import { Chess } from 'chess.js';
-import { calibratedWinPct, winPct, moveAccuracy, gameAccuracy, capsAccuracy, volatilityWeight, estimateElo, tagFromWinDrop, classifyMove } from './accuracy.js';
+import { calibratedWinPct, winPct, moveAccuracy, gameAccuracy, matchAccuracy, estimateElo, tagFromWinDrop, classifyMove } from './accuracy.js';
 import { bookContinuations } from './openingBook.js';
 import { VAL } from './material.js';
 import { classifyMotifs, parseClocks, tallyMotifs } from './motifs.js';
@@ -117,11 +117,8 @@ export async function analyzePgn(pgn, color, { movetime = 300, onProgress, engin
     }
   }));
 
-  // white-POV win% at every position — powers the volatility weighting
-  const winWhiteSeq = evals.map((e, i) => (e.whiteWin != null ? e.whiteWin : calibratedWinPct({ cp: e.white, fen: positions[i] })));
-
   const records = [];
-  const accs = { w: [], b: [] }; // [{ acc, weight }]
+  const accs = { w: [], b: [] }; // [{ before, after, lossless }]
   const cpls = { w: [], b: [] };
   const sansSoFar = [];
   for (let i = 0; i < history.length; i++) {
@@ -152,8 +149,7 @@ export async function analyzePgn(pgn, color, { movetime = 300, onProgress, engin
     const bestMove = uciToMove(positions[i], evals[i].best);
     const missedMate = mateForMover && !isBest && !keptMate;
     const moveAcc = isBest ? 100 : moveAccuracy(wb, wa);
-    const weight = volatilityWeight(winWhiteSeq.slice(Math.max(0, i - 2), Math.min(winWhiteSeq.length, i + 3)));
-    accs[mv.color].push({ acc: moveAcc, weight });
+    accs[mv.color].push({ before, after, lossless: isBest || winDrop < 0.05 });
     cpls[mv.color].push(cpl);
     records.push({
       san: mv.san, color: mv.color, index: i, fenBefore: positions[i],
@@ -236,7 +232,7 @@ export async function analyzePgn(pgn, color, { movetime = 300, onProgress, engin
     motifCounts: tallyMotifs(mistakes.map((m) => m.motifs)), // cross-game weakness signal
     hasClocks: !!clocks,
     summary: {
-      acc: { w: capsAccuracy(accs.w), b: capsAccuracy(accs.b) },
+      acc: { w: matchAccuracy(accs.w), b: matchAccuracy(accs.b) },
       acpl: { w: Math.round(avg(cpls.w) ?? 0), b: Math.round(avg(cpls.b) ?? 0) },
       elo: { w: estimateElo(avg(cpls.w)), b: estimateElo(avg(cpls.b)) },
       counts,

@@ -68,11 +68,17 @@ export const sounds = {
   defeat: () => { [330, 262, 220, 175].forEach((f, i) => tone(f, 0.2, 'triangle', 0.06, i * 0.14)); },
   draw: () => { tone(440, 0.14, 'sine', 0.06); tone(440, 0.18, 'sine', 0.05, 0.16); },
   lowTime: () => tone(1040, 0.05, 'square', 0.04),
-  // a shimmering sparkle for a brilliancy — bright bell arpeggio + a high twinkle
+  // a brilliancy: a low swell, a held breath, then one clear bell
   brilliant: () => {
-    [784, 988, 1175, 1568].forEach((f, i) => { tone(f, 0.26, 'sine', 0.07, i * 0.06); tone(f * 2, 0.18, 'sine', 0.025, i * 0.06 + 0.01); });
-    tone(2350, 0.5, 'sine', 0.035, 0.26);
-    tone(3136, 0.4, 'sine', 0.022, 0.34);
+    const a = ac(); if (!a || muted) return;
+    const t = a.currentTime;
+    for (const [f, peak] of [[55, 0.22], [82.4, 0.1], [110, 0.06]]) {
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(f * 0.94, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.45);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.42); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
+      o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + 1.55);
+    }
+    [[659, 0.05], [988, 0.035], [1319, 0.018]].forEach(([f, v]) => tone(f, 1.0, 'sine', v, 0.46));
   },
   great: () => { tone(660, 0.12, 'sine', 0.07); tone(880, 0.16, 'sine', 0.07, 0.1); tone(1320, 0.18, 'sine', 0.04, 0.2); },
   miss: () => { tone(440, 0.16, 'triangle', 0.06); tone(330, 0.22, 'triangle', 0.06, 0.14); },
@@ -85,7 +91,7 @@ export function playClassified(tag, isCapture, inCheck) {
   if (inCheck) sounds.check();
   else if (isCapture) sounds.capture();
   else sounds.move();
-  if (tag === 'brilliant') setTimeout(sounds.brilliant, 70);
+  if (tag === 'brilliant') setTimeout(sounds.brilliant, 160);
   else if (tag === 'great') setTimeout(sounds.great, 70);
   else if (tag === 'miss') setTimeout(sounds.miss, 80);
   else if (tag === 'blunder') setTimeout(sounds.blunder, 60);

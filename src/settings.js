@@ -3,6 +3,8 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 export const BOARD_THEMES = [
+  // matches the page: soft paper squares, with a dimmer set for the dark theme
+  { id: 'paper', name: 'Paper', light: '#f0e8d9', dark: '#c6b69b', night: { light: '#aaa08f', dark: '#736a5c' } },
   { id: 'classic', name: 'Classic Green', light: '#ebecd0', dark: '#739552' },
   { id: 'midnight', name: 'Midnight', light: '#c6cddf', dark: '#3c4a6e' },
   { id: 'walnut', name: 'Walnut', light: '#f0d9b5', dark: '#b58863' },
@@ -17,17 +19,20 @@ export const BOARD_THEMES = [
   { id: 'sand', name: 'Desert Sand', light: '#efe3c8', dark: '#c2a25c' },
   { id: 'ice', name: 'Arctic Ice', light: '#eef4fa', dark: '#8fb0cc' },
 ];
-export const themeById = (id) => BOARD_THEMES.find((t) => t.id === id) || BOARD_THEMES[0];
+export const themeById = (id, appTheme = 'light') => {
+  const t = BOARD_THEMES.find((x) => x.id === id) || BOARD_THEMES[0];
+  return appTheme === 'dark' && t.night ? { ...t, ...t.night } : t;
+};
 
 export const useSettings = create(
   persist(
     (set) => ({
-      boardTheme: 'classic', // Classic Green by default
+      boardTheme: 'paper',   // matches the page background
       appTheme: 'light',     // dark | light
       pieceSet: 'classic',   // classic | unicode
       showLegal: true,       // legal-move dots on click/drag
       coords: true,          // board coordinates
-      animMs: 160,           // piece animation duration
+      animMs: 280,           // piece animation duration
       autoQueen: false,      // skip the promotion picker
       evalBarPlay: false,    // live eval bar while playing vs a bot
       hifiSound: true,       // richer sound set
@@ -39,9 +44,18 @@ export const useSettings = create(
     }),
     {
       name: 'chesslab_settings_v1',
-      // v26 is designed on paper first: move saved settings to the light theme once
-      version: 1,
-      migrate: (saved) => ({ ...saved, appTheme: 'light' }),
+      // One-time moves to new defaults. Anything the player picked on purpose is kept.
+      // 0 -> 1: light theme. 1 -> 2: paper board and calmer piece motion.
+      version: 2,
+      migrate: (saved, from) => {
+        const s = { ...saved };
+        if (from < 1) s.appTheme = 'light';
+        if (from < 2) {
+          if (s.boardTheme === 'classic') s.boardTheme = 'paper';
+          if (s.animMs === 160) s.animMs = 280;
+        }
+        return s;
+      },
     }
   )
 );

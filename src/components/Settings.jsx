@@ -5,7 +5,7 @@ import { Switch } from '@/components/ui/switch.jsx';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group.jsx';
 import { isMuted, setMuted } from '../sounds.js';
 import { useStats } from '../store.js';
-import { useSettings, BOARD_THEMES } from '../settings.js';
+import { useSettings, BOARD_THEMES, themeById } from '../settings.js';
 import { exportBackup, importBackup } from '../backup.js';
 
 function Row({ label, title, children }) {
@@ -70,7 +70,7 @@ export default function Settings() {
         <span id="board-theme">Board theme</span>
         <ToggleGroup type="single" spacing={1.5} className="w-full flex-wrap" aria-labelledby="board-theme"
           value={settings.boardTheme} onValueChange={(v) => v && settings.set({ boardTheme: v })}>
-          {BOARD_THEMES.map((t) => (
+          {BOARD_THEMES.map(({ id }) => themeById(id, settings.appTheme)).map((t) => (
             <ToggleGroupItem key={t.id} value={t.id} className="swatch" title={t.name} aria-label={t.name}>
               <span style={{ background: t.light }} /><span style={{ background: t.dark }} />
             </ToggleGroupItem>
@@ -82,7 +82,7 @@ export default function Settings() {
       {toggle('showLegal', 'Show legal moves')}
       {toggle('coords', 'Board coordinates')}
       {toggle('autoQueen', 'Always promote to queen')}
-      <Choice label="Piece animation" value={settings.animMs} onChange={(v) => settings.set({ animMs: +v })} options={[[0, 'Off'], [120, 'Fast'], [160, 'Normal'], [280, 'Slow']]} />
+      <Choice label="Piece animation" value={settings.animMs} onChange={(v) => settings.set({ animMs: +v })} options={[[0, 'Off'], [160, 'Fast'], [280, 'Normal'], [420, 'Slow']]} />
       <Choice label="Board highlights" value={settings.boardHl} onChange={(v) => settings.set({ boardHl: v })} options={[['subtle', 'Subtle'], ['normal', 'Normal'], ['bold', 'Bold']]} />
       <Choice label="Text size" value={settings.uiScale} onChange={(v) => settings.set({ uiScale: +v })} options={[[90, 'Compact'], [100, 'Normal'], [112, 'Large']]} />
       {toggle('cbSafe', 'Colorblind-safe colors', 'Okabe-Ito palette for move classifications')}

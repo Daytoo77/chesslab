@@ -242,14 +242,30 @@ textarea.pgn-input:focus { outline: none; border-color: rgba(227, 184, 115, 0.55
 .mistake-card { border-color: var(--bad); }
 
 /* ---------- Board shell, eval bar, player bar ---------- */
-.board-shell {
-  width: 100%;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow:
-    0 0 0 1px var(--border),
-    0 14px 34px -18px rgba(0, 0, 0, 0.55);
-}
+.board-shell { position: relative; width: 100%; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px var(--border-strong); }
+/* calm travel: leaves gently, settles softly, never overshoots */
+.board-shell [data-piece] { transition-timing-function: cubic-bezier(0.4, 0, 0.1, 1) !important; }
+
+/* ---------- Brilliant moment (about 1.5 s, see BrilliantMoment.jsx) ---------- */
+.moment { position: absolute; inset: 0; z-index: 8; pointer-events: none; overflow: hidden; --aura: #7ef0dc; }
+.moment > * { position: absolute; will-change: transform, opacity; }
+.moment-dim { inset: 0; background: radial-gradient(circle at var(--x) var(--y), transparent 0 7%, rgba(9, 14, 16, 0.55) 17%, rgba(6, 9, 12, 0.9) 60%); animation: moment-dim var(--t) ease both; }
+.moment-pillar { left: var(--x); top: -10%; width: 15%; height: calc(var(--y) + 14%); margin-left: -7.5%; background: linear-gradient(180deg, transparent, rgba(126, 240, 220, 0.16) 45%, rgba(226, 255, 249, 0.5)); -webkit-mask-image: linear-gradient(90deg, transparent, #000 38% 62%, transparent); mask-image: linear-gradient(90deg, transparent, #000 38% 62%, transparent); transform-origin: 50% 100%; animation: moment-pillar var(--t) cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.moment-ring { left: var(--x); top: var(--y); width: 12.5%; aspect-ratio: 1; margin: -6.25% 0 0 -6.25%; border-radius: 50%; border: 2px solid var(--aura); animation: moment-ring calc(var(--t) * 0.62) cubic-bezier(0.1, 0.7, 0.2, 1) calc(var(--t) * 0.2) both; }
+.moment-ring.late { border-width: 1px; animation-delay: calc(var(--t) * 0.32); }
+.moment-wisp { left: calc(var(--x) + var(--dx)); top: calc(var(--y) + 5%); width: 2px; height: var(--h); border-radius: 2px; background: linear-gradient(0deg, transparent, #dffff8, transparent); animation: moment-wisp calc(var(--t) * 0.6) ease-out calc(var(--t) * var(--d)) both; }
+.moment-word { left: 0; right: 0; top: var(--wy); text-align: center; color: #f4fffc; animation: moment-word calc(var(--t) * 0.8) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--t) * 0.2) both; }
+.moment-word b { display: block; font-size: clamp(30px, 9cqw, 62px); font-weight: 500; line-height: 1; letter-spacing: 0.02em; }
+.moment-word span { display: block; margin-top: 8px; font-size: clamp(13px, 2.6cqw, 18px); color: var(--aura); }
+@keyframes moment-dim { 0%, 100% { opacity: 0; } 16%, 78% { opacity: 1; } }
+@keyframes moment-pillar { 0% { opacity: 0; transform: scaleY(0.2); } 30%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scaleX(0.3); } }
+@keyframes moment-ring { from { opacity: 0.95; transform: scale(0.5); } to { opacity: 0; transform: scale(9); } }
+@keyframes moment-wisp { 0% { opacity: 0; transform: translateY(0); } 25% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(-260%); } }
+@keyframes moment-word { 0% { opacity: 0; transform: scale(1.18); letter-spacing: 0.3em; } 34%, 74% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(0.98); } }
+.moment.still > :not(.moment-word):not(.moment-dim) { display: none; }
+.moment.still .moment-dim, .moment.still .moment-word { animation: moment-dim var(--t) linear both !important; animation-duration: var(--t) !important; }
+.board-shell { container-type: inline-size; }
+
 .board-with-eval { display: flex; gap: 8px; align-items: stretch; }
 
 .evalbar { display: flex; flex-direction: column; align-items: center; width: 24px; flex-shrink: 0; }
@@ -509,6 +525,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .chip.tag-mistake   { background: rgba(229,143,42,0.11); color: var(--c-mistake);   border-color: rgba(229,143,42,0.32); }
 .chip.tag-blunder   { background: rgba(250,65,45,0.12);  color: var(--c-blunder);   border-color: rgba(250,65,45,0.36); }
 .chip.gold-chip { background: var(--gold); color: var(--on-accent); border-color: var(--gold); }
+
+/* the palette is tuned for dark; as text on paper it needs more ink */
+[data-theme="light"] :is(.mv.tag-inacc, .gr-label[style*="inacc"], .gr-cnt[style*="inacc"]) { color: #8a6100 !important; }
+[data-theme="light"] .mv.tag-mistake { color: #a35400; }
+[data-theme="light"] .mv.tag-miss { color: #b5402f; }
+[data-theme="light"] :is(.mv.tag-best, .mv.tag-excellent, .mv.tag-good) { color: #3f6b2a; }
+[data-theme="light"] .mv.tag-brilliant { color: #0c746f; text-shadow: none; }
+[data-theme="light"] .mv.tag-great { color: #2f5f86; }
+.movelist .mv.current { color: var(--on-accent) !important; }
 
 /* ---- circular classification badges (chess.com-style) ---- */
 .cbadge {

@@ -324,14 +324,21 @@ export default function Analyzer() {
 
   // play the move's classification sound when stepping through the review
   const soundCursor = useRef(-1);
+  const [moment, setMoment] = useState(null); // the brilliant-move animation
   useEffect(() => {
     if (!result) { soundCursor.current = -1; return; }
     if (soundCursor.current === -1) { soundCursor.current = cursor; return; } // skip auto-jump to end
     if (cursor === soundCursor.current) return;
+    const forward = cursor === soundCursor.current + 1;
     soundCursor.current = cursor;
+    setMoment(null);
     if (cursor > 0 && cursor <= result.moves.length && !prove) {
       const m = result.moves[cursor - 1];
       playClassified(m.tag, /x/.test(m.san), /[+#]/.test(m.san));
+      if (m.tag === 'brilliant' && forward) {
+        const g = new Chess(m.fenBefore);
+        setMoment({ key: cursor, square: g.move(m.san).to, san: m.san });
+      }
     }
   }, [cursor, result]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -524,7 +531,8 @@ export default function Analyzer() {
                 )}
                 <div style={{ flex: 1 }}>
                   <Board fen={fen} orientation={boardOrientation}
-                    lastMove={prove ? null : lastMove} arrows={prove ? [] : arrows}
+                    lastMove={prove ? null : lastMove} arrows={prove || moment ? [] : arrows}
+                    moment={prove ? null : moment} onMomentDone={() => setMoment(null)}
                     onDrop={prove ? onProveDrop : atMistakePos && mState === 'guessing' ? onGuessDrop : null}
                     draggable={!!(prove || (atMistakePos && mState === 'guessing'))}
                     getMoves={prove ? (sq) => { try { return proveGame.current.moves({ square: sq, verbose: true }); } catch { return []; } } : getMoves} />

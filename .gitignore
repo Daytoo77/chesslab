@@ -14,3 +14,4 @@ dist/
 .vscode/
 *.suo
 *.code-workspace
+.taste-skill/

@@ -1,12 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { FlipVertical2 } from 'lucide-react';
 import { Chess } from 'chess.js';
+import PieceIcon from '../pieces/PieceIcon.jsx';
+import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import Board from '../components/Board.jsx';
 import EvalBar from '../components/EvalBar.jsx';
 import PlayerBar from '../components/play/PlayerBar.jsx';
-import SetupScreen from '../components/play/SetupScreen.jsx';
+import SetupScreen, { recordLine } from '../components/play/SetupScreen.jsx';
 import GameOverCard from '../components/play/GameOverCard.jsx';
 import ChecklistAid from '../components/play/ChecklistAid.jsx';
 import { BOTS } from '../data/bots.js';
+import { playingLevel, nextOpponent } from '../level.js';
 import { getStockfish, getPlayEngine } from '../stockfish.js';
 import { openingName } from '@chesslab/review-core';
 import { fig } from '../figurine.js';
@@ -24,7 +28,10 @@ export default function Play() {
   const consumePlay = useUi((u) => u.consumePlay);
 
   // ---- setup state ----
-  const [botId, setBotId] = useState('b1000');
+  const [botId, setBotId] = useState(() => {
+    const s = useStats.getState();
+    return nextOpponent(s.vsRecord, BOTS, playingLevel(s.vsRecord, BOTS) ?? s.puzzleRating).id;
+  });
   const [colorChoice, setColorChoice] = useState('white'); // white | black | random
   const [tcId, setTcId] = useState('none');
 
@@ -43,6 +50,7 @@ export default function Play() {
   const [evalCp, setEvalCp] = useState(null); // white POV, for the eval bar
   const [drawMsg, setDrawMsg] = useState(null);
   const [flipped, setFlipped] = useState(false);
+  const [confirmResign, setConfirmResign] = useState(false);
 
   const gameIdRef = useRef(0); // guards async engine replies after reset/new game
   const movesListRef = useRef(null);
@@ -306,9 +314,8 @@ export default function Play() {
 
   function resign() {
     if (phase !== 'playing') return;
-    if (gameRef.current.history().length < 2 || confirm(`Resign against ${bot.name}?`)) {
-      finishGame('l', 'You resigned');
-    }
+    if (gameRef.current.history().length < 2) finishGame('l', 'You resigned');
+    else setConfirmResign(true);
   }
 
   function buildPgn() {
@@ -349,6 +356,8 @@ export default function Play() {
   const myClock = userColor === 'w' ? clocks.w : clocks.b;
   const turnIsUser = phase === 'playing' && game.turn() === userColor;
 
+  const botIcon = <PieceIcon type={bot.piece} wood={bot.wood} size={26} fit />;
+
   // ---------- setup screen ----------
   if (phase === 'setup') {
     return (
@@ -366,17 +375,22 @@ export default function Play() {
   // ---------- playing / game over ----------
   return (
     <div>
-      <h1 className="page-title">Play <span className="accent">vs {bot.name} {bot.emoji}</span></h1>
+      <h1 className="page-title">Play {bot.name}</h1>
       <p className="page-sub">
-        {bot.elo === 3200 ? 'Full-power Stockfish' : `~${bot.elo} Elo`} · lifetime vs {bot.name}: +{rec.w} ={rec.d} −{rec.l}
+        {bot.elo === 3200 ? 'Full-strength Stockfish' : `Rated about ${bot.elo}`}. {recordLine(bot, rec)}
         {game.__label ? <> · <span className="chip blue">from: {game.__label}</span></> : opening ? <> · <b style={{ color: 'var(--gold-soft)' }}>{opening}</b></> : null}
       </p>
+
+      <ConfirmDialog open={confirmResign} onOpenChange={setConfirmResign}
+        title={`Resign against ${bot.name}?`} description="The game will count as a loss."
+        confirmLabel="Resign" onConfirm={() => { if (phase === 'playing') finishGame('l', 'You resigned'); }} />
 
       <div className="layout-2col">
         <div className="board-col">
           <PlayerBar
             position="top"
-            name={youOnBottom ? `${bot.emoji} ${bot.name}` : '🧑 Selim'}
+            name={youOnBottom ? bot.name : 'Selim'}
+            icon={youOnBottom ? botIcon : null}
             isThinking={youOnBottom && thinking}
             active={!turnIsUser && phase === 'playing'}
             showClock={showClocks}
@@ -402,7 +416,8 @@ export default function Play() {
 
           <PlayerBar
             position="bottom"
-            name={youOnBottom ? '🧑 Selim' : `${bot.emoji} ${bot.name}`}
+            name={youOnBottom ? 'Selim' : bot.name}
+            icon={youOnBottom ? null : botIcon}
             isThinking={!youOnBottom && thinking}
             active={turnIsUser}
             showClock={showClocks}
@@ -410,15 +425,15 @@ export default function Play() {
           />
 
           <div className="btn-row" style={{ justifyContent: 'center' }}>
-            <button className="btn" onClick={() => setFlipped(!flipped)}>⇅ Flip</button>
-            {phase === 'playing' && <button className="btn" onClick={hint} disabled={thinking || !turnIsUser}>💡 Hint</button>}
-            {phase === 'playing' && <button className="btn" onClick={takeback} disabled={thinking || !history.length}>↩ Takeback</button>}
-            {phase === 'playing' && <button className="btn" onClick={offerDraw} disabled={thinking}>½ Draw?</button>}
-            {phase === 'playing' && <button className="btn" onClick={resign}>🏳 Resign</button>}
-            {phase === 'over' && <button className="btn primary" onClick={() => startGame(gameRef.current.__startFen ? { startFen: gameRef.current.__startFen, forceColor: userColor, label: gameRef.current.__label } : {})}>⟳ Rematch</button>}
+            <button className="btn" onClick={() => setFlipped(!flipped)}><FlipVertical2 size={16} aria-hidden="true" /> Flip</button>
+            {phase === 'playing' && <button className="btn" onClick={hint} disabled={thinking || !turnIsUser}>Hint</button>}
+            {phase === 'playing' && <button className="btn" onClick={takeback} disabled={thinking || !history.length}>Takeback</button>}
+            {phase === 'playing' && <button className="btn" onClick={offerDraw} disabled={thinking}>Offer draw</button>}
+            {phase === 'playing' && <button className="btn" onClick={resign}>Resign</button>}
+            {phase === 'over' && <button className="btn primary" onClick={() => startGame(gameRef.current.__startFen ? { startFen: gameRef.current.__startFen, forceColor: userColor, label: gameRef.current.__label } : {})}>Rematch</button>}
             {phase === 'over' && <button className="btn" onClick={() => setPhase('setup')}>New opponent</button>}
           </div>
-          {thinking && !engineReady && <p className="small muted" style={{ textAlign: 'center', marginTop: 4 }}>⏳ loading Stockfish (first move only)…</p>}
+          {thinking && !engineReady && <p className="small muted" style={{ textAlign: 'center', marginTop: 4 }}>loading Stockfish (first move only)…</p>}
           {premove && <p className="small muted" style={{ textAlign: 'center', marginTop: 4 }}>premove set: {premove.from}→{premove.to} (right-click to cancel)</p>}
           {!live && <p className="small muted" style={{ textAlign: 'center', marginTop: 4 }}>viewing move {Math.ceil(viewPly / 2)} — ↓ or click last move to go live</p>}
         </div>
@@ -453,7 +468,7 @@ export default function Play() {
           {phase === 'playing' && <ChecklistAid />}
 
           <div className="panel">
-            <h3>{bot.emoji} {bot.name}</h3>
+            <h3>{bot.name}</h3>
             <p className="small muted" style={{ margin: '4px 0' }}>{bot.tagline}</p>
             <p className="small muted" style={{ margin: '4px 0' }}>
               Beat a bot cleanly (no hints) before moving up the ladder. ← → to replay moves · F to flip.

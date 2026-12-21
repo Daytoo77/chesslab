@@ -1,3 +1,6 @@
+> **Superseded in v26.** The live palette, type and spacing are the tokens at the top of `src/index.css`
+> (paper and ink, one red accent, Figtree). The generated notes below are kept for history.
+
 # Design System Master File
 
 > **LOGIC:** When building a specific page, first check `design-system/pages/[page-name].md`.

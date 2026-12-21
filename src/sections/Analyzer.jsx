@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, FlipVertical2, X } from 'lucide-react';
 import { Chess } from 'chess.js';
+import PieceIcon from '../pieces/PieceIcon.jsx';
 import Board from '../components/Board.jsx';
 import EvalBar from '../components/EvalBar.jsx';
 import ClassBadge from '../components/ClassBadge.jsx';
@@ -46,11 +48,11 @@ const LEGEND_TAGS = ['brilliant', 'great', 'best', 'excellent', 'good', 'book', 
 const QUALITY = PARITY_CONFIG.analysis.qualityMovetime;
 // right-hand workspace tabs — board stays pinned, you pick the panel you need
 const AZ_TABS = [
-  ['report', '📊 Report'],
-  ['engine', '⚙ Engine'],
-  ['mistakes', '✗ Mistakes'],
-  ['moves', '☰ Moves'],
-  ['coach', '🧑‍🏫 Coach'],
+  ['report', 'Report'],
+  ['engine', 'Engine'],
+  ['mistakes', 'Mistakes'],
+  ['moves', 'Moves'],
+  ['coach', 'Coach'],
 ];
 
 // Interactive area chart: hover to scrub (crosshair + tooltip with move, tag and
@@ -90,22 +92,22 @@ function EvalGraph({ evals, cursor, moves, onSeek }) {
         <clipPath id="eg-top"><rect x="0" y="0" width={W} height={H / 2} /></clipPath>
         <clipPath id="eg-bot"><rect x="0" y={H / 2} width={W} height={H / 2} /></clipPath>
       </defs>
-      <rect x="0" y="0" width={W} height={H} fill="#0d1526" rx="6" />
+      <rect x="0" y="0" width={W} height={H} fill="var(--graph-bg)" rx="6" />
       <polygon points={area} fill="rgba(232, 234, 240, 0.82)" clipPath="url(#eg-top)" />
       <polygon points={area} fill="rgba(0, 0, 0, 0.5)" clipPath="url(#eg-bot)" />
       <line x1="0" y1={H / 2} x2={W} y2={H / 2} stroke="rgba(255,255,255,0.14)" strokeWidth="1" />
-      <polyline points={pts} fill="none" stroke="#6366f1" strokeWidth="1.5" />
+      <polyline points={pts} fill="none" stroke="var(--gold)" strokeWidth="1.5" />
       {marks.map((m, i) => (
         <circle key={i} cx={x(m.i)} cy={y(evals[m.i])} r={hi === m.i ? 5 : 3.4}
-          fill={m.color} stroke="#0d1526" strokeWidth="1.2" style={{ transition: 'r 0.12s' }} />
+          fill={m.color} stroke="var(--graph-bg)" strokeWidth="1.2" style={{ transition: 'r 0.12s' }} />
       ))}
-      <line x1={x(Math.min(cursor, n - 1))} y1="0" x2={x(Math.min(cursor, n - 1))} y2={H} stroke="#7da3e0" strokeWidth="1.2" />
+      <line x1={x(Math.min(cursor, n - 1))} y1="0" x2={x(Math.min(cursor, n - 1))} y2={H} stroke="var(--gold-soft)" strokeWidth="1.2" />
       {hi != null && (
         <g pointerEvents="none">
-          <line x1={x(hi)} y1="0" x2={x(hi)} y2={H} stroke="rgba(165, 180, 252,0.75)" strokeWidth="1" strokeDasharray="3 3" />
-          <circle cx={x(hi)} cy={y(evals[hi])} r="3.2" fill="#a5b4fc" />
+          <line x1={x(hi)} y1="0" x2={x(hi)} y2={H} stroke="rgba(245, 205, 130,0.75)" strokeWidth="1" strokeDasharray="3 3" />
+          <circle cx={x(hi)} cy={y(evals[hi])} r="3.2" fill="var(--gold-soft)" />
           <g transform={`translate(${tipX}, ${y(evals[hi]) > H / 2 ? 6 : H - 36})`}>
-            <rect width={tipW} height="30" rx="6" fill="rgba(19, 28, 49,0.95)" stroke="rgba(255,255,255,0.16)" />
+            <rect width={tipW} height="30" rx="6" fill="rgba(16, 28, 22,0.96)" stroke="rgba(255,255,255,0.16)" />
             <text x="9" y="13" fontSize="10" fill="#f2f3f7" fontWeight="700" style={{ fontFamily: 'var(--mono)' }}>
               {hMove ? `${Math.ceil(hi / 2)}${hi % 2 ? '.' : '…'} ${hMove.san}${hMeta && hMeta.label ? ' ' + hMeta.label : ''}` : 'Start position'}
             </text>
@@ -380,9 +382,9 @@ export default function Analyzer() {
   const atMistakePos = mistake && cursor === mistake.index;
   const showSolution = atMistakePos && (mState === 'solved' || mState === 'revealed');
   let arrows = showSolution && mistake.pv && mistake.pv.length
-    ? mistake.pv.map((m, i) => [m.from, m.to, i % 2 === 0 ? '#6366f1' : '#e06c6c'])
+    ? mistake.pv.map((m, i) => [m.from, m.to, i % 2 === 0 ? '#e0a03c' : '#e06c6c'])
     : [];
-  // live engine best-move arrow (toggle with ★ / B) — also hidden in assess-first mode
+  // live engine best-move arrow (toggle with / B) — also hidden in assess-first mode
   if (!arrows.length && showBest && !prove && !engineHidden && liveLines[0] && liveLines[0].sans[0]) {
     const f = liveLines[0].sans[0];
     arrows = [[f.from, f.to, 'rgba(111,201,138,0.9)']];
@@ -457,8 +459,8 @@ export default function Analyzer() {
 
   return (
     <div>
-      <h1 className="page-title">Game <span className="accent">Analyzer</span></h1>
-      <p className="page-sub">Stockfish-graded review: accuracy, estimated rating, every move tagged — then you must find the moves you missed.</p>
+      <h1 className="page-title">Game review</h1>
+      <p className="page-sub">Stockfish grades every move, then asks you to find the ones you missed.</p>
 
       {!result && (
         <div className="layout-2col">
@@ -475,7 +477,7 @@ export default function Analyzer() {
               ))}
             </div>
             <div className="btn-row">
-              <button className="btn primary" disabled={busy || !pgn.trim()} onClick={() => run()}>{busy ? 'Analyzing…' : '⚡ Analyze game'}</button>
+              <button className="btn primary" disabled={busy || !pgn.trim()} onClick={() => run()}>{busy ? 'Analyzing…' : 'Analyze game'}</button>
               <button className="btn" disabled={busy} onClick={() => setPgn(SAMPLE_PGN)}>Load sample</button>
             </div>
             {busy && <div className="progressbar"><div style={{ width: `${Math.round(progress * 100)}%` }} /></div>}
@@ -487,8 +489,8 @@ export default function Analyzer() {
           <div className="panel" style={{ flex: 1, minWidth: 320, maxWidth: 600 }}>
             <h3>…or fetch your latest games</h3>
             <div className="btn-row" style={{ alignItems: 'center' }}>
-              <button className={`btn ${importSrc === 'chess.com' ? 'primary' : ''}`} onClick={() => setImportSrc('chess.com')}>♟ chess.com</button>
-              <button className={`btn ${importSrc === 'lichess' ? 'primary' : ''}`} onClick={() => setImportSrc('lichess')}>🐴 lichess</button>
+              <button className={`btn ${importSrc === 'chess.com' ? 'primary' : ''}`} onClick={() => setImportSrc('chess.com')}>chess.com</button>
+              <button className={`btn ${importSrc === 'lichess' ? 'primary' : ''}`} onClick={() => setImportSrc('lichess')}>lichess</button>
               <input className="text-input" placeholder="username" value={importUser}
                 onChange={(e) => setImportUser(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter' && importUser.trim()) doImport(); }} />
@@ -500,7 +502,7 @@ export default function Analyzer() {
                 {importedGames.map((g) => (
                   <button key={g.id} className="select-card" onClick={() => pickImported(g)}>
                     <div className="t" style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>⚪ {g.white} · ⚫ {g.black}</span>
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.white} v {g.black}</span>
                       <span style={{ color: 'var(--gold-soft)', flexShrink: 0 }}>{g.result}</span>
                     </div>
                     <div className="d">{g.speed} · {g.date} · you were {g.userColor === 'w' ? 'White' : 'Black'}</div>
@@ -529,29 +531,29 @@ export default function Analyzer() {
                 </div>
               </div>
               <div className="btn-row" style={{ justifyContent: 'center' }}>
-                <button className="btn" onClick={() => setFlipped(!flipped)}>⇅ Flip</button>
-                <button className="btn" disabled={cursor === 0} onClick={() => { setCursor(0); setActiveMistake(null); }}>⏮</button>
-                <button className="btn" disabled={cursor === 0} onClick={() => { setCursor(cursor - 1); setActiveMistake(null); }}>◀</button>
-                <button className="btn" disabled={cursor >= result.moves.length} onClick={() => { setCursor(cursor + 1); setActiveMistake(null); }}>▶</button>
-                <button className="btn" disabled={cursor >= result.moves.length} onClick={() => { setCursor(result.moves.length); setActiveMistake(null); }}>⏭</button>
-                <button className={`btn ${showBest ? 'primary' : ''}`} title="Engine's best move as an arrow (B)" onClick={() => setShowBest(!showBest)}>★ Engine arrow</button>
+                <button className="btn" onClick={() => setFlipped(!flipped)}><FlipVertical2 size={16} aria-hidden="true" /> Flip</button>
+                <button className="btn" disabled={cursor === 0} onClick={() => { setCursor(0); setActiveMistake(null); }} aria-label="First position" title="First position"><ChevronFirst size={17} aria-hidden="true" /></button>
+                <button className="btn" disabled={cursor === 0} onClick={() => { setCursor(cursor - 1); setActiveMistake(null); }} aria-label="Previous move" title="Previous move"><ChevronLeft size={17} aria-hidden="true" /></button>
+                <button className="btn" disabled={cursor >= result.moves.length} onClick={() => { setCursor(cursor + 1); setActiveMistake(null); }} aria-label="Next move" title="Next move"><ChevronRight size={17} aria-hidden="true" /></button>
+                <button className="btn" disabled={cursor >= result.moves.length} onClick={() => { setCursor(result.moves.length); setActiveMistake(null); }} aria-label="Last position" title="Last position"><ChevronLast size={17} aria-hidden="true" /></button>
+                <button className={`btn ${showBest ? 'primary' : ''}`} title="Engine's best move as an arrow (B)" onClick={() => setShowBest(!showBest)}>Engine arrow</button>
               </div>
               <div className="btn-row" style={{ justifyContent: 'center' }}>
                 {!prove && (
                   <button className="btn teal" disabled={engineHidden || !liveLines.length}
                     title={engineHidden ? 'Reveal the engine first (assess-first is on)' : 'An engine-grounded read of this exact position'}
                     onClick={() => setPosExplain(explainPosition({ fen, lines: liveLines, evalWhite: liveEvalW, depth: live.depth }))}>
-                    💬 Explain this position
+                    Explain this position
                   </button>
                 )}
-                <button className="btn" onClick={exportAnnotated}>⬇ Annotated PGN</button>
+                <button className="btn" onClick={exportAnnotated}>Annotated PGN</button>
                 <button className="btn" onClick={() => { setResult(null); setActiveMistake(null); setProve(null); }}>New analysis</button>
               </div>
               {posExplain && (
                 <div className="panel" style={{ marginTop: 10 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <h3 style={{ margin: 0 }}>💬 This position <span className="muted" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>{posExplain.depth ? `· depth ${posExplain.depth}` : ''}</span></h3>
-                    <button className="btn btn-mini" onClick={() => setPosExplain(null)}>✕</button>
+                    <h3 style={{ margin: 0 }}>This position <span className="muted" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>{posExplain.depth ? `· depth ${posExplain.depth}` : ''}</span></h3>
+                    <button className="btn btn-mini" onClick={() => setPosExplain(null)} aria-label="Remove" title="Remove"><X size={17} aria-hidden="true" /></button>
                   </div>
                   <p style={{ margin: '10px 0 0', fontWeight: 600 }}>{posExplain.lead}</p>
                   {posExplain.move && <p className="small" style={{ margin: '6px 0 0' }}>{posExplain.move}</p>}
@@ -577,7 +579,7 @@ export default function Analyzer() {
                 <div className="gr-wrap">
                   {extras && extras.comment && (
                     <div className="gr-coach">
-                      <div className="gr-coach-face">🧑‍🏫</div>
+                      <div className="gr-coach-face"><PieceIcon type="n" wood="box" size={27} fit /></div>
                       <div className="gr-coach-bubble">{extras.comment}</div>
                     </div>
                   )}
@@ -629,7 +631,7 @@ export default function Analyzer() {
                   </div>
                   {commentary && (
                     <div className="gr-commentary panel">
-                      <h3>🎙️ Coach's Commentary</h3>
+                      <h3>Coach's Commentary</h3>
                       <p className="cm-lead">{commentary.opening}</p>
                       {commentary.turningPoints.length > 0 && (
                         <>
@@ -649,7 +651,7 @@ export default function Analyzer() {
                       <h4 className="cm-h">Takeaways</h4>
                       {commentary.takeaways.map((t, i) => <p key={i} className="cm-li">✓ {t}</p>)}
                       <h4 className="cm-h">Study a model game</h4>
-                      <p className="cm-li">📚 {commentary.masterGame}</p>
+                      <p className="cm-li">{commentary.masterGame}</p>
                       <p className="cm-foot">Every move and evaluation here is taken from Stockfish's analysis of your game — nothing invented.</p>
                     </div>
                   )}
@@ -709,9 +711,9 @@ export default function Analyzer() {
                           <div className="motif-row">
                             {m.motifs.map((t) => { const mm = MOTIF_META[t]; return mm ? <span key={t} className={`chip ${mm.cls} motif-chip`} title={mm.advice}>{mm.icon} {mm.label}</span> : null; })}
                             <button className="btn btn-mini" title="Jump to Tactics preloaded with this pattern"
-                              onClick={(e) => { e.stopPropagation(); requestTactics({ motif: m.motifs[0] }); }}>🧩 Drill this</button>
+                              onClick={(e) => { e.stopPropagation(); requestTactics({ motif: m.motifs[0] }); }}>Drill this</button>
                             <button className="btn btn-mini" title="Replay puzzles harvested from your own mistakes"
-                              onClick={(e) => { e.stopPropagation(); requestTactics({ mode: 'mine' }); }}>💥 My blunders</button>
+                              onClick={(e) => { e.stopPropagation(); requestTactics({ mode: 'mine' }); }}>My blunders</button>
                           </div>
                         )}
                         {active && st === 'guessing' && (
@@ -719,7 +721,7 @@ export default function Analyzer() {
                             <div className="banner gold big" style={{ margin: '8px 0' }}>
                               Here you played <b>{fig(m.san)}</b>{m.missedMate ? ' and missed a forced mate' : ''}. <b>Find the engine's move on the board!</b>
                             </div>
-                            {guessWrong && <div className="banner err">✗ Not that — checks, captures, threats.</div>}
+                            {guessWrong && <div className="banner err">Not that — checks, captures, threats.</div>}
                             <button className="btn" onClick={(e) => { e.stopPropagation(); setGuessState((s) => ({ ...s, [i]: 'revealed' })); }}>Give up — show me</button>
                           </>
                         )}
@@ -730,7 +732,7 @@ export default function Analyzer() {
                             </div>
                             {m.pv && m.pv.length > 1 && <p className="small muted">Engine line (arrows): {m.pv.map((p) => fig(p.san)).join(' ')}</p>}
                             {(!prove || prove.idx !== i) && (
-                              <button className="btn primary" onClick={(e) => { e.stopPropagation(); startProve(i); }}>💪 Prove it — play it out vs Stockfish</button>
+                              <button className="btn primary" onClick={(e) => { e.stopPropagation(); startProve(i); }}>Prove it — play it out vs Stockfish</button>
                             )}
                             {prove && prove.idx === i && (
                               <div className="banner coach big" style={{ marginTop: 8 }} onClick={(e) => e.stopPropagation()}>

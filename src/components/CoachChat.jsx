@@ -54,7 +54,7 @@ export default function CoachChat({
   if (!geminiKey) {
     return (
       <div className="panel coach-chat">
-        <h3>🧑‍🏫 AI Coach</h3>
+        <h3>AI coach</h3>
         <p className="small muted" style={{ marginTop: 0 }}>
           {keyBlurb} Paste a Google AI Studio API key — it is stored <b>only in this browser</b>, never in the app's code.
         </p>
@@ -71,7 +71,7 @@ export default function CoachChat({
   return (
     <div className="panel coach-chat">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-        <h3 style={{ margin: 0 }}>🧑‍🏫 AI Coach <span className="chip teal" style={{ marginLeft: 6 }}>{badge}</span></h3>
+        <h3 style={{ margin: 0 }}>AI coach <span className="chip teal" style={{ marginLeft: 6 }}>{badge}</span></h3>
         {msgs.length > 0 && <button className="btn btn-mini" onClick={() => { setMsgs([]); setError(null); }}>Clear</button>}
       </div>
       <div className="coach-log" ref={logRef}>
@@ -79,7 +79,7 @@ export default function CoachChat({
         {msgs.map((m, i) => <div key={i} className={`coach-msg ${m.role}`}>{m.text}</div>)}
         {busy && <div className="coach-msg coach"><span className="thinking-dots"><span>●</span><span>●</span><span>●</span></span></div>}
       </div>
-      {error && <div className="small" style={{ color: 'var(--bad)', margin: '4px 0 8px' }}>⚠ {error}</div>}
+      {error && <div className="small" style={{ color: 'var(--bad)', margin: '4px 0 8px' }}>{error}</div>}
       {msgs.length === 0 && !busy && (
         <div className="coach-sugg">
           {suggestions.map((s) => <button key={s} className="chip" onClick={() => send(s)}>{s}</button>)}

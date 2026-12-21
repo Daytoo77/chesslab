@@ -163,7 +163,7 @@ export const VIENNA = {
 export const V5_LINES = {
   caro: [
     {
-      id: 'ck-fantasy',
+      id: 'ck-fantasy-e6',
       name: 'vs 3.f3 (Fantasy) — solid ...e6 antidote',
       moves: [
         { san: 'e4' }, { san: 'c6' },
@@ -194,7 +194,7 @@ export const V5_LINES = {
   ],
   slav: [
     {
-      id: 'sl-colle',
+      id: 'sl-colle-bxd3',
       name: 'vs the Colle (3.e3) — free the bishop first',
       moves: [
         { san: 'd4' }, { san: 'd5' },

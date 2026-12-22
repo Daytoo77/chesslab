@@ -8,6 +8,11 @@ import EvalBar from '../components/EvalBar.jsx';
 import PlayerBar from '../components/play/PlayerBar.jsx';
 import SetupScreen, { recordLine } from '../components/play/SetupScreen.jsx';
 import GameOverCard from '../components/play/GameOverCard.jsx';
+import { LineBar, LineContext } from '../components/MoveText.jsx';
+import { useLinePreview } from '../hooks/useLinePreview.js';
+import LiveCoach from '../components/play/LiveCoach.jsx';
+import { useLiveCoach } from '../hooks/useLiveCoach.js';
+import { useCoach } from '../coach/store.js';
 import ChecklistAid from '../components/play/ChecklistAid.jsx';
 import { BOTS } from '../data/bots.js';
 import { playingLevel, nextOpponent } from '../level.js';
@@ -92,6 +97,25 @@ export default function Play() {
   // ---------- bot move selection ----------
   const { thinking, requestMove, setThinking } = useBotReply();
 
+  // ---------- coach ----------
+  const coach = useLiveCoach({ playerColor: userColor });
+  const coachLive = useCoach((s) => s.live);
+  const graded = useRef(Promise.resolve()); // the bot waits for the coach's verdict
+  // let Stockfish look at the position while the player thinks
+  useEffect(() => {
+    const g = gameRef.current;
+    if (coachLive && phase === 'playing' && !g.isGameOver() && g.turn() === userColor) coach.prepare(g.fen());
+  }, [coachLive, phase, history.length, userColor]); // eslint-disable-line react-hooks/exhaustive-deps
+  function gradeMine(g, m) {
+    const mine = userColor === 'w' ? clocks.w : clocks.b;
+    graded.current = coach.grade({ fenBefore: m.before, fenAfter: m.after, move: { from: m.from, to: m.to, promotion: m.promotion }, sansBefore: g.history().slice(0, -1), over: g.isGameOver(), clock: mine != null ? mine / 1000 : null }) || Promise.resolve();
+  }
+
+  // a line clicked in the coach's text; any move or takeback puts the game back
+  const preview = useLinePreview();
+  useEffect(() => { preview.clear(); }, [history.length, viewPly, phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  const viewing = !!preview.line;
+
   // ---------- game flow ----------
   // opts: { startFen, forceColor, label } — for "play this repertoire position vs a bot"
   function startGame(opts = {}) {
@@ -103,8 +127,8 @@ export default function Play() {
     g.header('Event', opts.label ? `ChessLab — ${opts.label}` : 'ChessLab vs Bot');
     g.header('Site', 'ChessLab');
     g.header('Date', new Date().toISOString().slice(0, 10).replace(/-/g, '.'));
-    g.header('White', color === 'w' ? 'Selim' : `${chosen.name} (${chosen.elo})`);
-    g.header('Black', color === 'b' ? 'Selim' : `${chosen.name} (${chosen.elo})`);
+    g.header('White', color === 'w' ? 'You' : `${chosen.name} (${chosen.elo})`);
+    g.header('Black', color === 'b' ? 'You' : `${chosen.name} (${chosen.elo})`);
     if (opts.startFen) { g.header('SetUp', '1'); g.header('FEN', opts.startFen); }
     g.__startFen = opts.startFen || null;
     g.__label = opts.label || null;
@@ -114,7 +138,7 @@ export default function Play() {
     setFlipped(false);
     setPhase('playing');
     setResult(null); setLastMove(null); setPremove(null); setHintArrow(null); setHintsUsed(0);
-    setViewPly(null); setEvalCp(null); setDrawMsg(null); setThinking(false);
+    setViewPly(null); setEvalCp(null); setDrawMsg(null); setThinking(false); coach.reset();
     clock.start(tc, g.turn());
     sounds.gameStart();
     setTick((t) => t + 1);
@@ -158,7 +182,7 @@ export default function Play() {
     setTcId(s.tcId || 'none');
     setPhase('playing');
     setResult(null); setLastMove(null); setPremove(null); setHintArrow(null); setHintsUsed(0);
-    setViewPly(null); setEvalCp(null); setDrawMsg(null); setThinking(false); setFlipped(false);
+    setViewPly(null); setEvalCp(null); setDrawMsg(null); setThinking(false); coach.reset(); setFlipped(false);
     const tc = TIME_CONTROLS.find((t) => t.id === (s.tcId || 'none'));
     clock.resume(s.clocks, tc, g.turn());
     sounds.gameStart();
@@ -178,6 +202,7 @@ export default function Play() {
     try { gameRef.current.header('Result', res); } catch { /* ok */ }
     clearSavedGame();
     recordGame(bot.id, outcome, bot.elo);
+    if (!gameRef.current.__startFen) useStats.getState().setLastGame({ t: Math.round(Date.now() / 1000), res: outcome, color: userColor, opp: bot.name, pgn: gameRef.current.pgn() });
     // count toward the daily "play a slow game" habit (casual or >= 10 min base time)
     const stc = TIME_CONTROLS.find((t) => t.id === tcId);
     if (stc && (stc.ms == null || stc.ms >= 600e3)) recordSlowGame();
@@ -208,8 +233,12 @@ export default function Play() {
   function scheduleBotMove(g, chosenBot, id) {
     requestMove(g, chosenBot, id, {
       isStale: (checkId) => gameIdRef.current !== checkId || g.__finished,
-      onPicked: (san) => {
+      onPicked: async (san) => {
+        // never longer than a brilliant move and its animation need
+        await Promise.race([graded.current, new Promise((r) => setTimeout(r, 4000))]);
+        if (gameIdRef.current !== id || g.__finished || g.isGameOver()) return;
         const m = g.move(san);
+        coach.botMoved({ fenBefore: m.before, move: m });
         playForMove(m, g.isCheck());
         setLastMove({ from: m.from, to: m.to });
         clock.switchTurn(m.color);
@@ -227,6 +256,7 @@ export default function Play() {
       if (!pm) return null;
       try {
         const m = g.move({ from: pm.from, to: pm.to, promotion: pm.promotion || 'q' });
+        gradeMine(g, m);
         playForMove(m, g.isCheck());
         setLastMove({ from: m.from, to: m.to });
         clock.switchTurn(m.color);
@@ -254,6 +284,7 @@ export default function Play() {
     }
     let m;
     try { m = g.move({ from, to, promotion: promotion || 'q' }); } catch { return false; }
+    gradeMine(g, m);
     playForMove(m, g.isCheck());
     setLastMove({ from: m.from, to: m.to });
     setHintArrow(null);
@@ -275,6 +306,7 @@ export default function Play() {
     g.undo();
     if (g.turn() !== userColor && g.history().length) g.undo();
     setLastMove(null); setHintArrow(null); setPremove(null); setViewPly(null);
+    coach.reset();
     setTick((t) => t + 1);
     persistGame(g);
     refreshEval(g, gameIdRef.current);
@@ -389,7 +421,7 @@ export default function Play() {
         <div className="board-col">
           <PlayerBar
             position="top"
-            name={youOnBottom ? bot.name : 'Selim'}
+            name={youOnBottom ? bot.name : 'You'}
             icon={youOnBottom ? botIcon : null}
             isThinking={youOnBottom && thinking}
             active={!turnIsUser && phase === 'playing'}
@@ -397,26 +429,28 @@ export default function Play() {
             clockMs={youOnBottom ? oppClock : myClock}
           />
 
-          <div className="board-with-eval">
+          <div className={`board-with-eval ${viewing ? 'viewing' : ''}`} ref={preview.boardRef}>
             {evalBarPlay && evalCp != null && <EvalBar cp={evalCp} flipped={orientation === 'black'} />}
             <div style={{ flex: 1 }}>
               <Board
-                fen={shownFen}
-                onDrop={onDrop}
+                fen={preview.fen || shownFen}
+                onDrop={viewing ? null : onDrop}
                 orientation={orientation}
-                lastMove={shownLastMove}
-                arrows={hintArrow || []}
-                draggable={phase === 'playing'}
+                lastMove={viewing ? preview.lastMove : shownLastMove}
+                arrows={viewing ? preview.arrows : hintArrow || []}
+                draggable={!viewing && phase === 'playing'}
                 getMoves={getMoves}
                 premove={premove}
                 onPremoveCancel={() => setPremove(null)}
+                moment={live ? coach.moment : null} onMomentDone={coach.clearMoment}
               />
             </div>
           </div>
 
+          <LineBar preview={preview} />
           <PlayerBar
             position="bottom"
-            name={youOnBottom ? 'Selim' : bot.name}
+            name={youOnBottom ? 'You' : bot.name}
             icon={youOnBottom ? null : botIcon}
             isThinking={!youOnBottom && thinking}
             active={turnIsUser}
@@ -464,6 +498,11 @@ export default function Play() {
               ))}
             </div>
           </div>
+
+          <LineContext.Provider value={{ play: preview.play, bases: [] }}>
+          <LiveCoach {...coach} botName={bot.name} onAsk={coach.ask}
+            canTakeBack={phase === 'playing' && turnIsUser && !!coach.note && ['inaccuracy', 'miss', 'mistake', 'blunder'].includes(coach.note.tag)} onTakeBack={takeback} />
+          </LineContext.Provider>
 
           {phase === 'playing' && <ChecklistAid />}
 

@@ -1,10 +1,13 @@
-// Interactive Q&A with the Gemini coach. The caller supplies `getContext()`,
+// Interactive Q&A with the AI coach. The caller supplies `getContext()`,
 // which returns a fresh grounding block for the CURRENT position (engine lines
 // in the analyzer, repertoire notes in the opening trainer) — evaluated at
 // send-time so follow-up questions always track the board.
-import React, { useEffect, useRef, useState } from 'react';
-import { useSettings } from '../settings.js';
-import { askCoach } from '../coach.js';
+import React, { useContext, useEffect, useRef, useState } from 'react';
+import MoveText, { LineContext } from './MoveText.jsx';
+import CoachSettings from './CoachSettings.jsx';
+import { askCoach } from '../coach/ask.js';
+import { coachReady, useCoach } from '../coach/store.js';
+import { styleById } from '../coach/styles.js';
 
 const DEFAULT_SUGG = [
   'Why was my last move a mistake?',
@@ -14,19 +17,18 @@ const DEFAULT_SUGG = [
 
 export default function CoachChat({
   getContext,
-  badge = 'Gemini · sees the engine',
   suggestions = DEFAULT_SUGG,
   intro = 'Ask anything about the position on the board. The coach reads the live engine lines, so its advice is grounded — not guessed.',
   placeholder = 'Ask the coach… e.g. why couldn\'t I take that pawn?',
-  keyBlurb = 'Chat about any position with a Gemini-powered coach that sees the live engine lines.',
+  keyBlurb = 'Ask about any position. The coach sees the live Stockfish lines, so its answers rest on them.',
 }) {
-  const geminiKey = useSettings((s) => s.geminiKey);
-  const set = useSettings((s) => s.set);
+  const coach = useCoach();
+  const ctx = useContext(LineContext);
+  const [setup, setSetup] = useState(() => !coachReady(useCoach.getState()));
   const [msgs, setMsgs] = useState([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const [keyDraft, setKeyDraft] = useState('');
   const logRef = useRef(null);
   useEffect(() => { if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight; }, [msgs, busy]);
 
@@ -36,12 +38,13 @@ export default function CoachChat({
     setInput('');
     setError(null);
     const context = getContext();
+    const bases = ctx ? ctx.bases : undefined; // the answer is about this position, even after you move on
     const history = [...msgs, { role: 'user', text: q }];
     setMsgs(history);
     setBusy(true);
     try {
-      const reply = await askCoach({ apiKey: geminiKey, context, messages: history });
-      setMsgs((m) => [...m, { role: 'coach', text: reply }]);
+      const reply = await askCoach({ context, messages: history });
+      setMsgs((m) => [...m, { role: 'coach', text: reply, bases }]);
     } catch (e) {
       setError(String(e.message || e));
       setMsgs((m) => m.slice(0, -1)); // put the question back so they can retry
@@ -51,32 +54,29 @@ export default function CoachChat({
     }
   }
 
-  if (!geminiKey) {
+  if (!coachReady(coach) || setup) {
     return (
       <div className="panel coach-chat">
         <h3>AI coach</h3>
-        <p className="small muted" style={{ marginTop: 0 }}>
-          {keyBlurb} Paste a Google AI Studio API key — it is stored <b>only in this browser</b>, never in the app's code.
-        </p>
-        <div className="coach-input-row">
-          <input type="password" placeholder="Gemini API key" value={keyDraft}
-            onChange={(e) => setKeyDraft(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter' && keyDraft.trim()) set({ geminiKey: keyDraft.trim() }); }} />
-          <button className="btn primary" disabled={!keyDraft.trim()} onClick={() => set({ geminiKey: keyDraft.trim() })}>Save</button>
-        </div>
+        <p className="small muted" style={{ marginTop: 0 }}>{keyBlurb} Bring a key from Google, Anthropic or OpenAI, or connect your own server.</p>
+        <CoachSettings />
+        <button className="btn primary" disabled={!coachReady(coach)} onClick={() => setSetup(false)}>Start asking</button>
       </div>
     );
   }
 
   return (
     <div className="panel coach-chat">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-        <h3 style={{ margin: 0 }}>AI coach <span className="chip teal" style={{ marginLeft: 6 }}>{badge}</span></h3>
-        {msgs.length > 0 && <button className="btn btn-mini" onClick={() => { setMsgs([]); setError(null); }}>Clear</button>}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 4 }}>
+        <h3 style={{ margin: 0 }}>AI coach <span className="muted" style={{ fontWeight: 400 }}>{styleById(coach.style).name.toLowerCase()}</span></h3>
+        <span>
+          <button className="btn btn-mini" onClick={() => setSetup(true)}>Change model</button>
+          {msgs.length > 0 && <button className="btn btn-mini" onClick={() => { setMsgs([]); setError(null); }}>Clear</button>}
+        </span>
       </div>
       <div className="coach-log" ref={logRef}>
         {msgs.length === 0 && <p className="small muted" style={{ margin: '8px 0' }}>{intro}</p>}
-        {msgs.map((m, i) => <div key={i} className={`coach-msg ${m.role}`}>{m.text}</div>)}
+        {msgs.map((m, i) => <div key={i} className={`coach-msg ${m.role}`}>{m.role === 'coach' ? <MoveText bases={m.bases}>{m.text}</MoveText> : m.text}</div>)}
         {busy && <div className="coach-msg coach"><span className="thinking-dots"><span>●</span><span>●</span><span>●</span></span></div>}
       </div>
       {error && <div className="small" style={{ color: 'var(--bad)', margin: '4px 0 8px' }}>{error}</div>}

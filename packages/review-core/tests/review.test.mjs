@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import { analyzePgn, reviewGame } from '../index.js';
 import { makeFakeAdapter, favourPlayed, GAMES, CASES } from './helpers/fakeEngine.mjs';
 
-// Recorded from the app's analyzeWithStockfish BEFORE the extraction, driven by
+// Recorded from the app's analyzeWithStockfish before the extraction (summary.acc
+// re-recorded for the December 2026 accuracy formula; nothing else moved), driven by
 // the same deterministic fake engine. Any drift here is a behaviour change.
 const GOLDEN = JSON.parse(fs.readFileSync(new URL('./fixtures/golden.json', import.meta.url), 'utf8'));
 
@@ -14,7 +15,7 @@ const poolFor = (c) => {
 };
 
 for (const c of CASES) {
-  test(`golden: ${c.id} matches the pre-extraction analysis exactly`, async () => {
+  test(`golden: ${c.id} matches the recorded analysis exactly`, async () => {
     const res = await analyzePgn(GAMES[c.game], c.color, { movetime: c.movetime, engine: poolFor(c) });
     assert.deepEqual(JSON.parse(JSON.stringify(res)), GOLDEN[c.id]);
   });

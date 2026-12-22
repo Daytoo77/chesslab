@@ -1,83 +1,9 @@
-// Selim's repertoire. Every line is validated for legality with chess.js.
+// The built-in repertoire. Every line is validated for legality with chess.js.
 // Each move may carry a `why` — the idea, not just the move.
+import { RUY_LOPEZ } from './ruyLopez.js';
+
 export const OPENINGS = [
-  {
-    id: 'bishops',
-    name: "Bishop's Opening",
-    color: 'w',
-    tagline: '1.e4 e5 2.Bc4 — your main weapon as White',
-    summary:
-      "The point of 2.Bc4: develop the bishop to its strongest diagonal BEFORE Nf3, keep the f-pawn free for f4 ideas, and dodge the Petroff entirely. You aim at f7 — the only square defended by the king alone.",
-    lines: [
-      {
-        id: 'bo-main',
-        name: 'Main line — 3.d3 c6 4.Nf3 d5',
-        moves: [
-          { san: 'e4', why: 'Stake the center and open the diagonal for the f1-bishop immediately.' },
-          { san: 'e5' },
-          { san: 'Bc4', why: "The defining move. The bishop hits f7 (defended only by the king) and goes out before Nf3 — so the f-pawn stays free and the Petroff is off the table." },
-          { san: 'Nf6' },
-          { san: 'd3', why: 'Quietly defends e4 and keeps every plan alive: c3+d4, Nc3, or f4. Patience is the point — the bishop already does its job.' },
-          { san: 'c6', why: 'Black prepares ...d5 to hit your bishop and grab the center.' },
-          { san: 'Nf3', why: 'Develop and keep an eye on e5; you are ready to meet ...d5 in the center.' },
-          { san: 'd5' },
-          { san: 'Bb3', why: "Keep the bishop on its diagonal rather than trading the tension. From b3 it X-rays d5 and f7 for the whole game." },
-          { san: 'Bd6' },
-          { san: 'Nc3', why: 'Add a second attacker on d5 and e4 — Black must resolve the central tension.' },
-          { san: 'dxe4' },
-          { san: 'Ng5', why: 'The tactical point: instead of recapturing, hit f7. The e4-pawn is going nowhere — both knights will collect it with tempo.' },
-          { san: 'O-O' },
-          { san: 'Ncxe4', why: 'Pawn regained. Material is level but White owns e4 and the b3-bishop bores into f7 — a stable, pleasant edge.' },
-          { san: 'Nxe4' },
-          { san: 'Nxe4', why: 'Centralized knight, healthy structure, simple plans: O-O, Re1, Qf3 or c3-d4. Exactly the kind of middlegame to grind.' },
-        ],
-      },
-      {
-        id: 'bo-italian',
-        name: 'Italian structure — 2...Nc6 3.d3',
-        moves: [
-          { san: 'e4' },
-          { san: 'e5' },
-          { san: 'Bc4' },
-          { san: 'Nc6' },
-          { san: 'd3', why: 'Transpose toward a Giuoco Pianissimo where you know the plans cold: slow build, fast attack later.' },
-          { san: 'Nf6' },
-          { san: 'Nf3' },
-          { san: 'Bc5' },
-          { san: 'c3', why: 'Two ideas in one: prepare the d4 break and give the bishop a retreat ladder (b3/c2) against ...Na5.' },
-          { san: 'd6' },
-          { san: 'O-O' },
-          { san: 'O-O' },
-          { san: 'Bb3', why: 'Prophylaxis: step away from ...Na5 and ...d5 tricks before they exist. The bishop keeps watching f7 from b3.' },
-          { san: 'a6' },
-          { san: 'Nbd2', why: 'The signature maneuver begins: this knight is going d2–f1–g3 (or e3), eyeing f5 and d5. Black runs out of natural moves first.' },
-          { san: 'Ba7' },
-          { san: 'h3', why: 'Take g4 away from the bishop and knight before playing Re1/d4. A 10-second move that saves you 10 headaches.' },
-          { san: 'Be6' },
-          { san: 'Re1', why: 'Standard regrouping complete. Plans: Bxe6 or d4, then Nf1-g3-f5. You are playing a known machine; your opponent is improvising.' },
-        ],
-      },
-      {
-        id: 'bo-trap',
-        name: 'Punishing 3...Nxe4?! — the Qh5 refutation',
-        moves: [
-          { san: 'e4' },
-          { san: 'e5' },
-          { san: 'Bc4' },
-          { san: 'Nf6' },
-          { san: 'd3' },
-          { san: 'Nxe4', why: "The natural-looking grab — and a known mistake. Note: 4.dxe4? Qh4! would let Black regain the pawn with threats against f2 and e4." },
-          { san: 'Qh5', why: 'The refutation. Two threats at once: Qxf7# (mate! the c4-bishop supports it) and Qxe5+ winning the loose knight on e4. Black cannot parry both cleanly.' },
-          { san: 'Nd6', why: 'Forced — the only move defending f7 while saving the knight. But it costs the e5-pawn.' },
-          { san: 'Qxe5+', why: 'Collect the pawn with check.' },
-          { san: 'Qe7' },
-          { san: 'Qxe7+', why: 'Trade into a clean extra-pawn ending. Up a pawn with better development — exactly the conversion you train in the Endgame section.' },
-          { san: 'Bxe7' },
-          { san: 'Bb3', why: 'One accurate detail: the d6-knight was attacking c4. Save the bishop and enjoy the position.' },
-        ],
-      },
-    ],
-  },
+  RUY_LOPEZ,
   {
     id: 'alien',
     name: 'Alien Gambit',

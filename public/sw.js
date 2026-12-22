@@ -1,7 +1,7 @@
 // Offline-first service worker — but NETWORK-FIRST for the page itself, so a
 // new build shows up on the next reload (the old cache-first shell needed two
 // reloads to pick up an update).
-const CACHE = 'chesslab-v29';
+const CACHE = 'chesslab-v31';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -11,7 +11,9 @@ self.addEventListener('activate', (e) => {
 });
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
-  if (new URL(e.request.url).hostname === 'tablebase.lichess.ovh') return; // always live
+  // other sites (chess.com, lichess, the coach) always go straight to the network:
+  // answering for them would hide real errors behind this app's own page
+  if (new URL(e.request.url).origin !== self.location.origin) return;
   const isShell = e.request.mode === 'navigate' || /\/(index\.html)?$/.test(new URL(e.request.url).pathname);
   if (isShell) {
     // network first, cache fallback (offline still works)

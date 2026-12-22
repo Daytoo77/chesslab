@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
+import BrilliantMoment from './BrilliantMoment.jsx';
 import { Chessboard } from 'react-chessboard';
 import { Chess } from 'chess.js';
 import { useStats } from '../store.js';
@@ -24,8 +25,8 @@ const unicodePieces = (() => {
   return o;
 })();
 
-const DOT = { background: 'radial-gradient(circle, rgba(224, 160, 60,0.55) 22%, transparent 24%)' };
-const RING = { background: 'radial-gradient(circle, transparent 56%, rgba(224, 160, 60,0.6) 60%, rgba(224, 160, 60,0.6) 72%, transparent 76%)' };
+const DOT = { background: 'radial-gradient(circle, rgba(29, 26, 21, 0.3) 21%, transparent 23%)' };
+const RING = { background: 'radial-gradient(circle, transparent 58%, rgba(29, 26, 21, 0.32) 61%, rgba(29, 26, 21, 0.32) 70%, transparent 73%)' };
 // pulsing red glow while the king is in check (keyframes live in index.css)
 const CHECK = {
   background: 'radial-gradient(circle, rgba(224,80,80,0.85) 18%, rgba(224,80,80,0.45) 48%, transparent 72%)',
@@ -49,10 +50,11 @@ function kingInCheckSquare(fen) {
 
 // getMoves(square) -> verbose move list for that square (or null/[]).
 // onDrop(from, to, promotion?) -> bool. `premove` = {from,to} shown in blue.
-export default function Board({ fen, onDrop, orientation = 'white', lastMove, arrows = [], draggable = true, getMoves, onArrowsChange, premove, onPremoveCancel }) {
+export default function Board({ fen, onDrop, orientation = 'white', lastMove, arrows = [], draggable = true, getMoves, onArrowsChange, premove, onPremoveCancel, moment, onMomentDone }) {
+  const shellRef = useRef(null);
   const blindfold = useStats((s) => s.blindfold);
-  const { boardTheme, showLegal, coords, animMs, autoQueen, pieceSet, boardHl } = useSettings();
-  const theme = themeById(boardTheme);
+  const { boardTheme, appTheme, showLegal, coords, animMs, autoQueen, pieceSet, boardHl } = useSettings();
+  const theme = themeById(boardTheme, appTheme);
   const hlF = boardHl === 'subtle' ? 0.6 : boardHl === 'bold' ? 1.35 : 1; // highlight intensity
   const hiddenPieces = useMemo(() => {
     const o = {};
@@ -135,7 +137,7 @@ export default function Board({ fen, onDrop, orientation = 'white', lastMove, ar
   }
 
   return (
-    <div className="board-shell">
+    <div className="board-shell" ref={shellRef}>
       <Chessboard
         position={fen}
         onPieceDrop={(s, t) => {
@@ -154,7 +156,7 @@ export default function Board({ fen, onDrop, orientation = 'white', lastMove, ar
         showPromotionDialog={!!pendingPromo}
         promotionToSquare={pendingPromo ? pendingPromo.to : null}
         showBoardNotation={coords}
-        customNotationStyle={{ fontSize: '11px', fontWeight: 600, opacity: 0.85 }}
+        customNotationStyle={{ fontSize: '11px', fontWeight: 600, color: 'rgba(36, 28, 16, 0.6)' }}
         customDarkSquareStyle={{ backgroundColor: theme.dark }}
         customLightSquareStyle={{ backgroundColor: theme.light }}
         customSquareStyles={squareStyles}
@@ -162,9 +164,10 @@ export default function Board({ fen, onDrop, orientation = 'white', lastMove, ar
         onArrowsChange={onArrowsChange}
         customArrowColor="rgba(224, 160, 60,0.85)"
         customPieces={blindfold ? hiddenPieces : pieceSet === 'unicode' ? unicodePieces : undefined}
-        customBoardStyle={{ borderRadius: 8 }}
+        customBoardStyle={{ borderRadius: 6 }}
         animationDuration={animMs}
       />
+      {moment && <BrilliantMoment key={moment.key} square={moment.square} san={moment.san} orientation={orientation} shell={shellRef} delay={animMs} onDone={onMomentDone} />}
     </div>
   );
 }

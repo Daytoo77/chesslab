@@ -1,11 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, FlipVertical2, X } from 'lucide-react';
+import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, FlipVertical2, Pause, Play, X } from 'lucide-react';
 import { Chess } from 'chess.js';
 import PieceIcon from '../pieces/PieceIcon.jsx';
 import Board from '../components/Board.jsx';
 import EvalBar from '../components/EvalBar.jsx';
 import ClassBadge from '../components/ClassBadge.jsx';
 import CoachChat from '../components/CoachChat.jsx';
+import MoveText, { LineBar, LineContext, MoveLine } from '../components/MoveText.jsx';
+import { useLinePreview } from '../hooks/useLinePreview.js';
+import { NAMES, holdFor, noteFor, stopsHere } from '../reviewNote.js';
+import PlayersMoves, { LevelSelect } from '../components/PlayersMoves.jsx';
+import { useFindable } from '../hooks/useFindable.js';
+import { describeFindable, startWith } from '../maia/findable.js';
 import {
   analyzePgn, localToUnified, buildCoachContext, narrateGame, explainPosition, MOTIF_META,
   winPct, ratingFromAccuracy, openingName, PARITY_CONFIG,
@@ -16,14 +22,15 @@ import { getStockfish } from '../stockfish.js';
 import { getReviewEngines } from '../stockfishAdapter.js';
 import { useBoardEngine } from '../useBoardEngine.js';
 import { useStats, dayKey } from '../store.js';
-import { useUi } from '../settings.js';
+import { useUi, useSettings } from '../settings.js';
 import { coachMove } from '../playEngine.js';
+import { gameKey } from '../today.js';
 import { fig } from '../figurine.js';
 import { fetchChessCom, fetchLichess } from '../gameImport.js';
 import { sounds, playClassified } from '../sounds.js';
 
 const SAMPLE_PGN = `[Event "Sample game"]
-[White "Selim"]
+[White "You"]
 [Black "Opponent"]
 
 1. e4 e5 2. Bc4 Nf6 3. d3 Bc5 4. Nf3 d6 5. O-O Bg4 6. h3 Bh5 7. g4 Bg6
@@ -62,7 +69,7 @@ const GRAPH_TAGS = {
   blunder: 'var(--c-blunder)', miss: 'var(--c-miss)', mistake: 'var(--c-mistake)',
   brilliant: 'var(--c-brilliant)', great: 'var(--c-great)',
 };
-function EvalGraph({ evals, cursor, moves, onSeek }) {
+function EvalGraph({ evals, cursor, moves, onSeek, watching }) {
   const [hover, setHover] = useState(null);
   if (!evals || evals.length < 2) return null;
   const W = 600, H = 96, PAD = 6;
@@ -71,6 +78,8 @@ function EvalGraph({ evals, cursor, moves, onSeek }) {
   const y = (cp) => H / 2 - (Math.max(-600, Math.min(600, cp)) / 600) * (H / 2 - PAD);
   const pts = evals.map((e, i) => `${x(i).toFixed(1)},${y(e).toFixed(1)}`).join(' ');
   const area = `0,${H / 2} ${pts} ${W},${H / 2}`;
+  // during the replay the graph is drawn along with the game
+  const seen = watching ? cursor / (n - 1) : 1;
   const marks = (moves || [])
     .map((m, i) => (GRAPH_TAGS[m.tag] ? { i: i + 1, color: GRAPH_TAGS[m.tag] } : null))
     .filter(Boolean);
@@ -89,10 +98,12 @@ function EvalGraph({ evals, cursor, moves, onSeek }) {
       onMouseMove={(e) => setHover(idxFromEvent(e))}
       onMouseLeave={() => setHover(null)}>
       <defs>
+        <clipPath id="eg-seen"><rect className="eg-seen" x="0" y="0" width={W} height={H} style={{ transform: `scaleX(${seen})` }} /></clipPath>
         <clipPath id="eg-top"><rect x="0" y="0" width={W} height={H / 2} /></clipPath>
         <clipPath id="eg-bot"><rect x="0" y={H / 2} width={W} height={H / 2} /></clipPath>
       </defs>
       <rect x="0" y="0" width={W} height={H} fill="var(--graph-bg)" rx="6" />
+      <g clipPath="url(#eg-seen)">
       <polygon points={area} fill="rgba(232, 234, 240, 0.82)" clipPath="url(#eg-top)" />
       <polygon points={area} fill="rgba(0, 0, 0, 0.5)" clipPath="url(#eg-bot)" />
       <line x1="0" y1={H / 2} x2={W} y2={H / 2} stroke="rgba(255,255,255,0.14)" strokeWidth="1" />
@@ -101,6 +112,7 @@ function EvalGraph({ evals, cursor, moves, onSeek }) {
         <circle key={i} cx={x(m.i)} cy={y(evals[m.i])} r={hi === m.i ? 5 : 3.4}
           fill={m.color} stroke="var(--graph-bg)" strokeWidth="1.2" style={{ transition: 'r 0.12s' }} />
       ))}
+      </g>
       <line x1={x(Math.min(cursor, n - 1))} y1="0" x2={x(Math.min(cursor, n - 1))} y2={H} stroke="var(--gold-soft)" strokeWidth="1.2" />
       {hi != null && (
         <g pointerEvents="none">
@@ -214,8 +226,8 @@ export default function Analyzer() {
       } catch { setError('Analysis failed — check the PGN.'); setBusy(false); return; }
     }
     setResult(res);
-    setCursor(res.moves.length);
-    analyzeDone();
+    setCursor(res.moves.length); setPlaying(false); setWatching(false);
+    analyzeDone(gameKey(pgnArg));
     recordProfile(res.moves, colorArg); // feeds the weakness heatmap on the dashboard
     if (res.motifCounts) recordWeaknesses(res.motifCounts); // cross-game weakness profile
     // your blunders become personal puzzles (Tactics → "My blunders")
@@ -307,14 +319,48 @@ export default function Analyzer() {
     return true;
   }
 
+  // ----- a line clicked in the text, shown on the board -----
+  const preview = useLinePreview();
+  const previewRef = useRef(preview);
+  previewRef.current = preview;
+  useEffect(() => { preview.clear(); }, [cursor, result, activeMistake, !!prove]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ----- watch the game: plays itself and stops at the turning points -----
+  const [playing, setPlaying] = useState(false);
+  const [watching, setWatching] = useState(false); // stays on while paused, so the graph keeps its place
+  const shown = result && cursor > 0 ? result.moves[cursor - 1] : null;
+  const note = useMemo(() => (shown ? noteFor(shown) : ''), [shown]);
+  const hold = playing ? holdFor(shown, note) : 0;
+  useEffect(() => {
+    if (!playing || !result) return undefined;
+    if (cursor >= result.moves.length) { const t = setTimeout(() => { setPlaying(false); setWatching(false); }, hold); return () => clearTimeout(t); }
+    const t = setTimeout(() => setCursor((c) => c + 1), hold);
+    return () => clearTimeout(t);
+  }, [playing, cursor, result, hold]);
+  function watch() {
+    if (playing) { setPlaying(false); return; }
+    setActiveMistake(null); setProve(null); preview.clear();
+    if (cursor >= result.moves.length) setCursor(0);
+    setWatching(true); setPlaying(true);
+  }
+  // any other way of moving through the game takes over from the replay
+  function seek(ply, mistake = null) { setPlaying(false); setWatching(false); preview.clear(); setCursor(ply); setActiveMistake(mistake); }
+  const act = useRef({});
+  act.current = { seek, watch, cursor };
+
   useEffect(() => {
     function onKey(e) {
       if (!result) return;
       if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
-      if (e.key === 'ArrowRight') { setCursor((c) => Math.min(c + 1, result.moves.length)); setActiveMistake(null); e.preventDefault(); }
-      if (e.key === 'ArrowLeft') { setCursor((c) => Math.max(c - 1, 0)); setActiveMistake(null); e.preventDefault(); }
-      if (e.key === 'ArrowUp') { setCursor(0); setActiveMistake(null); e.preventDefault(); }
-      if (e.key === 'ArrowDown') { setCursor(result.moves.length); setActiveMistake(null); e.preventDefault(); }
+      const line = previewRef.current.line, { seek: go, cursor: c } = act.current, n = result.moves.length; // eslint-disable-line no-shadow
+      if (line && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { // step through the shown line
+        previewRef.current.go(Math.max(0, Math.min(line.sans.length, line.step + (e.key === 'ArrowRight' ? 1 : -1)))); e.preventDefault(); return;
+      }
+      if (e.key === ' ' && !(e.target && /BUTTON|A|SELECT/.test(e.target.tagName))) { act.current.watch(); e.preventDefault(); }
+      if (e.key === 'ArrowRight') { go(Math.min(c + 1, n)); e.preventDefault(); }
+      if (e.key === 'ArrowLeft') { go(Math.max(c - 1, 0)); e.preventDefault(); }
+      if (e.key === 'ArrowUp') { go(0); e.preventDefault(); }
+      if (e.key === 'ArrowDown') { go(n); e.preventDefault(); }
       if (e.key === 'f') setFlipped((f) => !f);
       if (e.key === 'b') setShowBest((b) => !b);
     }
@@ -324,16 +370,33 @@ export default function Analyzer() {
 
   // play the move's classification sound when stepping through the review
   const soundCursor = useRef(-1);
+  const [moment, setMoment] = useState(null); // the brilliant-move animation
   useEffect(() => {
     if (!result) { soundCursor.current = -1; return; }
     if (soundCursor.current === -1) { soundCursor.current = cursor; return; } // skip auto-jump to end
     if (cursor === soundCursor.current) return;
+    const forward = cursor === soundCursor.current + 1;
     soundCursor.current = cursor;
+    setMoment(null);
     if (cursor > 0 && cursor <= result.moves.length && !prove) {
       const m = result.moves[cursor - 1];
       playClassified(m.tag, /x/.test(m.san), /[+#]/.test(m.san));
+      if (m.tag === 'brilliant' && forward) {
+        const g = new Chess(m.fenBefore);
+        setMoment({ key: cursor, square: g.move(m.san).to, san: m.san });
+      }
     }
   }, [cursor, result]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // every position of the game, so players' likely moves can be predicted with its history
+  const fens = useMemo(() => {
+    const g = new Chess(), out = [g.fen()];
+    if (result) for (const m of result.moves) { g.move(m.san); out.push(g.fen()); }
+    return out;
+  }, [result]);
+  const peerLevel = useSettings((s) => s.peerLevel);
+  const found = useFindable(result, fens, peerLevel);
+  const first = result ? startWith(result.mistakes, found) : null;
 
   let fen = new Chess().fen();
   let lastMove = null;
@@ -385,12 +448,17 @@ export default function Analyzer() {
     ? mistake.pv.map((m, i) => [m.from, m.to, i % 2 === 0 ? '#e0a03c' : '#e06c6c'])
     : [];
   // live engine best-move arrow (toggle with / B) — also hidden in assess-first mode
-  if (!arrows.length && showBest && !prove && !engineHidden && liveLines[0] && liveLines[0].sans[0]) {
+  // at a stop, the arrow is the move that should have been played
+  if (watching) {
+    if (shown && stopsHere(shown) && shown.bestSan && shown.bestSan !== shown.san) {
+      try { const b = new Chess(shown.fenBefore).move(shown.bestSan); arrows = [[b.from, b.to, 'rgba(111,201,138,0.9)']]; } catch { /* no arrow */ }
+    }
+  } else if (!arrows.length && showBest && !prove && !engineHidden && liveLines[0] && liveLines[0].sans[0]) {
     const f = liveLines[0].sans[0];
     arrows = [[f.from, f.to, 'rgba(111,201,138,0.9)']];
   }
 
-  function jumpToMistake(i) { setActiveMistake(i); setCursor(result.mistakes[i].index); setGuessWrong(false); }
+  function jumpToMistake(i) { seek(result.mistakes[i].index, i); setGuessWrong(false); }
 
   function onGuessDrop(from, to, promotion) {
     if (!atMistakePos || mState !== 'guessing') return false;
@@ -450,14 +518,21 @@ export default function Analyzer() {
   const commentary = result ? narrateGame({ moves: result.moves, summary: result.summary, mistakes: result.mistakes, opening, color, phases: extras && extras.phases }) : null;
   const headers = useMemo(() => {
     if (!result) return { white: 'White', black: 'Black' };
-    try { const g = new Chess(); g.loadPgn(pgn); const h = g.header() || {}; return { white: h.White || 'White', black: h.Black || 'Black' }; }
+    try { const g = new Chess(); g.loadPgn(pgn); const h = g.header() || {}; const named = (n, c) => (n && n !== '?' ? n : c === color ? 'You' : 'Opponent'); return { white: named(h.White, 'w'), black: named(h.Black, 'b') }; }
     catch { return { white: 'White', black: 'Black' }; }
-  }, [result, pgn]);
+  }, [result, pgn, color]);
   const PHASES = [['opening', 'Opening'], ['middlegame', 'Middlegame'], ['endgame', 'Endgame']];
   const initial = (n) => (n && n[0] ? n[0].toUpperCase() : '?');
   const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
+  const lineCtx = {
+    play: (base, sans) => { setPlaying(false); preview.play(base, sans); }, seek,
+    bases: [fen, cursor > 0 ? fens[cursor - 1] : null], game: result ? { sans: result.moves.map((m) => m.san) } : null,
+  };
+  const viewing = !!preview.line;
+
   return (
+    <LineContext.Provider value={result ? lineCtx : null}>
     <div>
       <h1 className="page-title">Game review</h1>
       <p className="page-sub">Stockfish grades every move, then asks you to find the ones you missed.</p>
@@ -518,25 +593,35 @@ export default function Analyzer() {
       {result && (
         <div className="az-workspace">
           <div className="az-board">
-              <div className="board-with-eval">
+              <div className={`board-with-eval ${viewing ? 'viewing' : ''}`} ref={preview.boardRef}>
                 {!prove && !engineHidden && (liveEvalW != null || cursorEval != null) && (
                   <EvalBar cp={liveEvalW != null ? liveEvalW : cursorEval} mate={liveLines[0] ? liveLines[0].mate : null} flipped={boardOrientation === 'black'} />
                 )}
                 <div style={{ flex: 1 }}>
-                  <Board fen={fen} orientation={boardOrientation}
-                    lastMove={prove ? null : lastMove} arrows={prove ? [] : arrows}
-                    onDrop={prove ? onProveDrop : atMistakePos && mState === 'guessing' ? onGuessDrop : null}
-                    draggable={!!(prove || (atMistakePos && mState === 'guessing'))}
+                  <Board fen={preview.fen || fen} orientation={boardOrientation}
+                    lastMove={viewing ? preview.lastMove : prove ? null : lastMove} arrows={viewing ? preview.arrows : prove || moment ? [] : arrows}
+                    moment={prove || viewing ? null : moment} onMomentDone={() => setMoment(null)}
+                    onDrop={viewing ? null : prove ? onProveDrop : atMistakePos && mState === 'guessing' ? onGuessDrop : null}
+                    draggable={!viewing && !!(prove || (atMistakePos && mState === 'guessing'))}
                     getMoves={prove ? (sq) => { try { return proveGame.current.moves({ square: sq, verbose: true }); } catch { return []; } } : getMoves} />
                 </div>
               </div>
+              <div className="under-board">
+                {viewing ? <LineBar preview={preview} /> : shown && !prove && !(atMistakePos && mState === 'guessing') ? (
+                  <div className={`move-note ${watching && stopsHere(shown) ? 'stop' : ''}`} key={cursor}>
+                    <p><ClassBadge tag={shown.tag} size={22} /> <b>{Math.ceil(cursor / 2)}{cursor % 2 ? '.' : '…'} {shown.san}</b> {NAMES[shown.tag] || ''}</p>
+                    <p><MoveText bases={[shown.fenBefore]}>{note}</MoveText></p>
+                    {playing && stopsHere(shown) && <i className="hold" style={{ animationDuration: `${hold}ms` }} aria-hidden="true" />}
+                  </div>
+                ) : <p className="move-note muted">{atMistakePos ? 'Find a better move on the board.' : prove ? '' : 'The start of the game.'}</p>}
+              </div>
               <div className="btn-row" style={{ justifyContent: 'center' }}>
                 <button className="btn" onClick={() => setFlipped(!flipped)}><FlipVertical2 size={16} aria-hidden="true" /> Flip</button>
-                <button className="btn" disabled={cursor === 0} onClick={() => { setCursor(0); setActiveMistake(null); }} aria-label="First position" title="First position"><ChevronFirst size={17} aria-hidden="true" /></button>
-                <button className="btn" disabled={cursor === 0} onClick={() => { setCursor(cursor - 1); setActiveMistake(null); }} aria-label="Previous move" title="Previous move"><ChevronLeft size={17} aria-hidden="true" /></button>
-                <button className="btn" disabled={cursor >= result.moves.length} onClick={() => { setCursor(cursor + 1); setActiveMistake(null); }} aria-label="Next move" title="Next move"><ChevronRight size={17} aria-hidden="true" /></button>
-                <button className="btn" disabled={cursor >= result.moves.length} onClick={() => { setCursor(result.moves.length); setActiveMistake(null); }} aria-label="Last position" title="Last position"><ChevronLast size={17} aria-hidden="true" /></button>
-                <button className={`btn ${showBest ? 'primary' : ''}`} title="Engine's best move as an arrow (B)" onClick={() => setShowBest(!showBest)}>Engine arrow</button>
+                <button className="btn" disabled={cursor === 0} onClick={() => seek(0)} aria-label="First position" title="First position"><ChevronFirst size={17} aria-hidden="true" /></button>
+                <button className="btn" disabled={cursor === 0} onClick={() => seek(cursor - 1)} aria-label="Previous move" title="Previous move"><ChevronLeft size={17} aria-hidden="true" /></button>
+                <button className="btn primary watch" onClick={watch} title="Play the game through (space)">{playing ? <><Pause size={16} aria-hidden="true" /> Pause</> : <><Play size={16} aria-hidden="true" /> {watching ? 'Resume' : 'Watch'}</>}</button>
+                <button className="btn" disabled={cursor >= result.moves.length} onClick={() => seek(cursor + 1)} aria-label="Next move" title="Next move"><ChevronRight size={17} aria-hidden="true" /></button>
+                <button className="btn" disabled={cursor >= result.moves.length} onClick={() => seek(result.moves.length)} aria-label="Last position" title="Last position"><ChevronLast size={17} aria-hidden="true" /></button>
               </div>
               <div className="btn-row" style={{ justifyContent: 'center' }}>
                 {!prove && (
@@ -546,8 +631,9 @@ export default function Analyzer() {
                     Explain this position
                   </button>
                 )}
+                <button className="btn" aria-pressed={showBest} title="Stockfish's best move as an arrow (B)" onClick={() => setShowBest(!showBest)}>{showBest ? 'Hide' : 'Show'} engine arrow</button>
                 <button className="btn" onClick={exportAnnotated}>Annotated PGN</button>
-                <button className="btn" onClick={() => { setResult(null); setActiveMistake(null); setProve(null); }}>New analysis</button>
+                <button className="btn" onClick={() => { seek(0); setResult(null); setProve(null); }}>New analysis</button>
               </div>
               {posExplain && (
                 <div className="panel" style={{ marginTop: 10 }}>
@@ -555,15 +641,15 @@ export default function Analyzer() {
                     <h3 style={{ margin: 0 }}>This position <span className="muted" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>{posExplain.depth ? `· depth ${posExplain.depth}` : ''}</span></h3>
                     <button className="btn btn-mini" onClick={() => setPosExplain(null)} aria-label="Remove" title="Remove"><X size={17} aria-hidden="true" /></button>
                   </div>
-                  <p style={{ margin: '10px 0 0', fontWeight: 600 }}>{posExplain.lead}</p>
-                  {posExplain.move && <p className="small" style={{ margin: '6px 0 0' }}>{posExplain.move}</p>}
-                  {posExplain.line && <p className="small muted" style={{ margin: '4px 0 0' }}>{posExplain.line}</p>}
-                  {posExplain.alt && <p className="small muted" style={{ margin: '4px 0 0' }}>{posExplain.alt}</p>}
+                  <p style={{ margin: '10px 0 0', fontWeight: 600 }}><MoveText>{posExplain.lead}</MoveText></p>
+                  {posExplain.move && <p className="small" style={{ margin: '6px 0 0' }}><MoveText>{posExplain.move}</MoveText></p>}
+                  {posExplain.line && <p className="small muted" style={{ margin: '4px 0 0' }}><MoveText>{posExplain.line}</MoveText></p>}
+                  {posExplain.alt && <p className="small muted" style={{ margin: '4px 0 0' }}><MoveText>{posExplain.alt}</MoveText></p>}
                   {posExplain.struct && <p className="small" style={{ margin: '6px 0 0', color: 'var(--gold-soft)' }}>{posExplain.struct}</p>}
                   <p className="small muted" style={{ margin: '8px 0 0', fontStyle: 'italic' }}>Grounded in the live engine line — no invented moves.</p>
                 </div>
               )}
-              <p className="small muted" style={{ textAlign: 'center', marginTop: 6 }}>← → move · B engine arrow · F flip · click the graph</p>
+              <p className="small muted" style={{ textAlign: 'center', marginTop: 6 }}>← → move · Space watch · B engine arrow · F flip</p>
             </div>
 
             <div className="az-panel">
@@ -585,7 +671,7 @@ export default function Analyzer() {
                   )}
                   <div className="report-card gr-graphcard">
                     <div className="rc-head">{result.engine}{opening ? ` · ${opening}` : ''}</div>
-                    <EvalGraph evals={S.evals} cursor={cursor} moves={result.moves} onSeek={(i) => { setCursor(i); setActiveMistake(null); }} />
+                    <EvalGraph evals={S.evals} cursor={cursor} moves={result.moves} watching={watching} onSeek={(i) => seek(i)} />
                     <div className="acc-rings">
                       <AccuracyRing value={S.acc.w} label={headers.white} tone="w" />
                       <AccuracyRing value={S.acc.b} label={headers.black} tone="b" />
@@ -637,14 +723,14 @@ export default function Analyzer() {
                         <>
                           <h4 className="cm-h">Turning points</h4>
                           {commentary.turningPoints.map((t, i) => (
-                            <p key={i} className="cm-tp"><b>{t.head}</b> — {t.text}</p>
+                            <p key={i} className="cm-tp"><button type="button" className="mv-link" onClick={() => seek(t.index + 1)}>{t.head}</button> <MoveText bases={[fens[t.index], fens[t.index + 1]]}>{t.text}</MoveText></p>
                           ))}
                         </>
                       )}
                       {(commentary.motifs.length > 0 || commentary.structure.length > 0) && (
                         <>
                           <h4 className="cm-h">What decided it</h4>
-                          {commentary.motifs.map((m, i) => <p key={`m${i}`} className="cm-li">• {cap(m)}.</p>)}
+                          {commentary.motifs.map((m, i) => <p key={`m${i}`} className="cm-li">• {cap(m)}{/[.!?]$/.test(m) ? '' : '.'}</p>)}
                           {commentary.structure.map((s, i) => <p key={`s${i}`} className="cm-li">• {s}</p>)}
                         </>
                       )}
@@ -671,11 +757,11 @@ export default function Analyzer() {
                   <div className="crutch-blur">
                     {liveLines.length === 0 && <p className="small muted">Analyzing…</p>}
                     {liveLines.map((l, i) => (
-                      <div key={i} className="engine-line" onClick={() => { if (l.uci0) setCursor(cursor); }}>
+                      <div key={i} className="engine-line">
                         <b className="engine-eval" style={{ color: l.cpWhite >= 0 ? 'var(--good)' : 'var(--bad)' }}>
                           {l.mate != null ? `M${Math.abs(l.mate)}` : `${l.cpWhite >= 0 ? '+' : ''}${(l.cpWhite / 100).toFixed(2)}`}
                         </b>
-                        <span className="engine-pv">{l.sans.map((s) => fig(s.san)).join(' ')}</span>
+                        <MoveLine className="engine-pv" base={fen} sans={l.sans.map((s) => s.san)} />
                       </div>
                     ))}
                   </div>
@@ -689,10 +775,16 @@ export default function Analyzer() {
                 </div>
               </div>
               )}
+              {sideTab === 'engine' && !engineHidden && !prove && (
+                <PlayersMoves fens={fens.slice(0, cursor + 1)} bestSan={liveLines[0] && liveLines[0].sans[0] ? liveLines[0].sans[0].san : null} onPick={(san) => lineCtx.play(fen, [san])} />
+              )}
 
               {sideTab === 'mistakes' && (
               <div className="panel">
-                <h3>Learn from your mistakes — find the better move</h3>
+                <div className="peers-head"><h3>Find the better move</h3>{result.mistakes.length > 0 && <LevelSelect />}</div>
+                {first != null && result.mistakes.length > 1 && (
+                  <p className="start-with">Start with <button type="button" className="link" onClick={() => jumpToMistake(first)}>move {result.mistakes[first].moveNumber}</button>. It was costly, and within reach for players at this level.</p>
+                )}
                 {result.mistakes.length === 0 && <p className="small">No serious mistakes for your side — clean game. Raise the engine time for a harsher look.</p>}
                 <div className="card-list">
                   {result.mistakes.map((m, i) => {
@@ -728,9 +820,10 @@ export default function Analyzer() {
                         {active && st !== 'guessing' && (
                           <>
                             <div className={`banner ${st === 'solved' ? 'ok' : 'coach'} big`} style={{ margin: '8px 0' }}>
-                              {st === 'solved' ? '✓ Exactly: ' : 'The move was '}<b>{fig(m.bestSan || '')}</b>. {m.explanation}
+                              {st === 'solved' ? '✓ Exactly: ' : 'The move was '}<b>{fig(m.bestSan || '')}</b>. <MoveText bases={[m.fenBefore, fens[m.index + 1]]}>{m.explanation}</MoveText>
                             </div>
-                            {m.pv && m.pv.length > 1 && <p className="small muted">Engine line (arrows): {m.pv.map((p) => fig(p.san)).join(' ')}</p>}
+                            {found[i] && <p className="findable"><MoveText bases={[m.fenBefore]}>{describeFindable(found[i], peerLevel)}</MoveText></p>}
+                            {m.pv && m.pv.length > 1 && <p className="small muted">Engine line: <MoveLine base={m.fenBefore} sans={m.pv.map((p) => p.san)} /></p>}
                             {(!prove || prove.idx !== i) && (
                               <button className="btn primary" onClick={(e) => { e.stopPropagation(); startProve(i); }}>Prove it — play it out vs Stockfish</button>
                             )}
@@ -768,7 +861,7 @@ export default function Analyzer() {
                         <button
                           className={`mv ${cursor === i + 1 ? 'current' : ''} ${meta ? meta.cls : ''} ${mistakeIndices.has(i) ? 'mistake' : ''}`}
                           title={meta ? meta.name + (m.bestSan && m.tag !== 'best' && m.tag !== 'brilliant' && m.tag !== 'good' ? ` — better: ${m.bestSan}` : '') : ''}
-                          onClick={() => { setCursor(i + 1); setActiveMistake(null); }}>
+                          onClick={() => seek(i + 1)}>
                           {fig(m.san)}{meta && meta.label ? <sup>{meta.label}</sup> : null}
                         </button>
                       </React.Fragment>
@@ -785,5 +878,6 @@ export default function Analyzer() {
           </div>
         )}
     </div>
+    </LineContext.Provider>
   );
 }

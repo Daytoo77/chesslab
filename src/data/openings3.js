@@ -1,44 +1,5 @@
 // v3 repertoire expansion — more practice lines for every system.
 export const MORE_LINES = {
-  bishops: [
-    {
-      id: 'bo-f4',
-      name: 'Aggressive f4 — the Bishop\'s Opening trump card',
-      moves: [
-        { san: 'e4' }, { san: 'e5' }, { san: 'Bc4' },
-        { san: 'Nf6' }, { san: 'd3' }, { san: 'Nc6' },
-        { san: 'f4', why: 'THE point of delaying Nf3: the f-pawn is still free. You get King\'s-Gambit energy with the bishop already on its best square.' },
-        { san: 'exf4' },
-        { san: 'Bxf4', why: 'Recapture with the bishop and keep the center fluid. Your lead in development matters more than the pawn structure.' },
-        { san: 'd5' },
-        { san: 'exd5' },
-        { san: 'Nxd5' },
-        { san: 'Bg3', why: 'Sidestep and keep the dark-square bishop: it will own the b8-h2 diagonal for the whole game.' },
-        { san: 'Bd6' },
-        { san: 'Nf3' },
-        { san: 'O-O' },
-        { san: 'O-O', why: 'Half-open f-file + bishop on c4 staring at f7: Ng5, Qe1-h4 and Rxf7 sacs are all in the air. This is your attacking line when you need a win.' },
-      ],
-    },
-    {
-      id: 'bo-philidor',
-      name: 'vs 2...d6 (Philidor setup) — open it fast',
-      moves: [
-        { san: 'e4' }, { san: 'e5' }, { san: 'Bc4' },
-        { san: 'd6', why: 'Passive — and the punishment is immediate central action.' },
-        { san: 'd4', why: 'Strike NOW while ...d6 blocks the f8-bishop. Black must already make a concession.' },
-        { san: 'exd4' },
-        { san: 'Nf3', why: 'Develop before recapturing — d4 isn\'t running away, and Ng5/Qb3 tricks against f7 appear in many lines.' },
-        { san: 'Nf6' },
-        { san: 'Nxd4' },
-        { san: 'Be7' },
-        { san: 'Nc3' },
-        { san: 'O-O' },
-        { san: 'O-O', why: 'A perfect open Sicilian-like structure where Black has zero counterplay: f4, Qf3 or Re1+Bf1 — choose your plan. Space is a permanent advantage.' },
-        { san: 'Nc6' },
-      ],
-    },
-  ],
   alien: [
     {
       id: 'ag-e6',

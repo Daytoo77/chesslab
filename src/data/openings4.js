@@ -132,30 +132,6 @@ export const V4_OPENINGS = [
 ];
 
 export const V4_LINES = {
-  bishops: [
-    {
-      id: 'bo-vienna',
-      name: 'Vienna hybrid — 3...Bc5 4.Nc3 + f4 storm',
-      moves: [
-        { san: 'e4' }, { san: 'e5' }, { san: 'Bc4' },
-        { san: 'Nf6' }, { san: 'd3' },
-        { san: 'Bc5', why: 'Black develops classically — now you get a King\'s Gambit with extra prep.' },
-        { san: 'Nc3', why: 'The Vienna hybrid: hold e4 once more and KEEP the f-pawn free. Nf3 can wait — f4 cannot.' },
-        { san: 'd6' },
-        { san: 'f4', why: 'The whole point of the move order. You play a King\'s Gambit structure where Black\'s ...Bc5 bites on granite (d3+Nc3 cover everything).' },
-        { san: 'Nc6' },
-        { san: 'Nf3', why: 'Only now. Threatens f5 or fxe5 followed by a kingside build with Qe1-h4.' },
-        { san: 'a6' },
-        { san: 'f5', why: 'The clamp. Black\'s light-squared bishop is buried alive and g4-g5 is coming. Castle short, then storm with g4 — your king hides behind the pawns that attack.' },
-        { san: 'Na5', why: 'The typical reaction: hunt your strong bishop.' },
-        { san: 'Bb3', why: 'Don\'t panic — offer the trade on YOUR terms.' },
-        { san: 'Nxb3' },
-        { san: 'axb3', why: 'The doubled pawn is irrelevant; the half-open a-file is a free rook lift. Now the storm: Qe1-g3? No — g4-g5 first.' },
-        { san: 'c6' },
-        { san: 'Qe2', why: 'Connect, cover e4-related tricks, keep O-O available. Next: g4, g5 kicking the f6-knight, then f6 or Nh4-g6 lands. Black defends the whole game.' },
-      ],
-    },
-  ],
   alien: [
     {
       id: 'ag-nd7',

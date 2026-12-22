@@ -8,7 +8,7 @@ export const VIENNA = {
   color: 'w',
   tagline: '1.e4 e5 2.Nc3 — the gambit that wins club games',
   summary:
-    "The Vienna looks quiet and hits like a truck: 2.Nc3 keeps the f-pawn free, and against the natural 2...Nf6 comes 3.f4! — the Vienna Gambit, where one imprecise reply leaves Black lost out of the opening. Against 2...Nc6 you switch to Bc4 (and the Qg4 poison vs ...Bc5). Same first two moves every game, three plans to master — a perfect partner to your Bishop's Opening.",
+    "The Vienna looks quiet and hits like a truck: 2.Nc3 keeps the f-pawn free, and against the natural 2...Nf6 comes 3.f4! — the Vienna Gambit, where one imprecise reply leaves Black lost out of the opening. Against 2...Nc6 you switch to Bc4 (and the Qg4 poison vs ...Bc5). Same first two moves every game, three plans to master — a good partner to the Ruy Lopez when you want something sharper.",
   lines: [
     {
       id: 'vn-gambit-main',
@@ -97,9 +97,9 @@ export const VIENNA = {
       moves: [
         { san: 'e4' }, { san: 'e5' },
         { san: 'Nc3' }, { san: 'Nc6' },
-        { san: 'Bc4', why: 'Against 2...Nc6 the gambit is less clean (3.f4 Nf6! is fine for Black) — so play YOUR bishop move. This is Bishop\'s Opening knowledge recycled.' },
+        { san: 'Bc4', why: 'Against 2...Nc6 the gambit is less clean (3.f4 Nf6! is fine for Black) — so develop the bishop to its best diagonal and keep f4 for later.' },
         { san: 'Nf6' },
-        { san: 'd3', why: 'Guard e4, keep f4 in reserve. You know these squares from the Bishop\'s Opening main line.' },
+        { san: 'd3', why: 'Guard e4, keep f4 in reserve. It is the same quiet setup as a slow Italian.' },
         { san: 'Bc5' },
         { san: 'f4', why: 'There it is anyway — now under perfect conditions: e4 is covered twice and Black\'s bishop bites on granite at c5.' },
         { san: 'd6' },

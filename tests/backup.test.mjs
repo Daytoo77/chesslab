@@ -47,3 +47,9 @@ test('import: rejects garbage without touching storage', () => {
   }
   assert.equal(JSON.parse(dst.getItem('chesslab_stats_v2')).state.streak, 7, 'storage untouched after rejections');
 });
+
+test('coach keys are never in a backup, and a backup cannot replace them', () => {
+  const src = mkStorage({ chesslab_stats_v2: '{"state":{}}', chesslab_coach_v1: '{"state":{"keys":{"openai":"TOP-SECRET"}}}' });
+  assert.equal(JSON.stringify(exportBackup(src)).includes('TOP-SECRET'), false);
+  assert.equal(importBackup({ app: 'chesslab', schema: 1, stores: { chesslab_coach_v1: '{}' } }, src).ok, false);
+});

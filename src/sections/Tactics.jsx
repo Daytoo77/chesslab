@@ -89,6 +89,7 @@ export default function Tactics() {
     consumeTactics();
     setRushOn(false); setWoodOn(false);
     const hint = motif ? MOTIF_PUZZLE_HINT[motif] : null;
+    if (reqMode === 'daily') { setMode('daily'); selectPuzzle(dailyIdx[0]); return; }
     if (reqMode === 'mine' || (motif && !hint)) {
       // no curated theme for this leak — your own harvested blunders ARE the drill
       if (myPuzzles.length) { setMode('mine'); selectPuzzle(0); }

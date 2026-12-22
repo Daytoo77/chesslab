@@ -35,3 +35,7 @@ test('the replay stops longer where the game turned', () => {
   assert.equal(stopsHere(m('good')), false); assert.ok(holdFor(m('blunder'), 'x'.repeat(60)) > 3 * holdFor(m('good'), ''));
   assert.equal(noteFor(m('mistake')), 'e4 was stronger. It takes space in the centre.'); assert.ok(holdFor(m('blunder'), 'x'.repeat(900)) <= 8000);
 });
+test('a reply mentioned later in the sentence continues the line', () => {
+  const r = links('Qxd1 takes the rook, but Rxd1+ wins the queen back.', ['3k4/8/8/8/8/8/3q4/3R1RK1 b - - 0 1']);
+  assert.deepEqual(r.map((p) => p.sans.join(' ')), ['Qxd1', 'Qxd1 Rxd1+'.replace('+', '')]);
+});

@@ -27,6 +27,8 @@ export function parseMoves(text, bases, game = null) {
     // "Nf3 Nc6 Bb5" is one line; a move after other words starts again
     if (!hit && prev && prev.base && /^[\s,]*$/.test(gap) && play(prev.base, [...prev.sans, san])) hit = { base: prev.base, sans: [...prev.sans, san] };
     if (!hit) { const base = bases.find((f) => f && play(f, [san])); if (base) hit = { base, sans: [san] }; }
+    // "Qxd1 takes the rook, but Rxd1 wins it back": only possible as the reply
+    if (!hit && prev && prev.base && play(prev.base, [...prev.sans, san])) hit = { base: prev.base, sans: [...prev.sans, san] };
     if (!hit) continue;
     if (gap) out.push({ text: gap });
     prev = { text: text.slice(start, end), ...hit }; out.push(prev); at = end;

@@ -4,6 +4,8 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group.jsx';
 import { BOTS } from '../../data/bots.js';
 import { TIME_CONTROLS } from '../../hooks/useGameClock.js';
 import { useStats } from '../../store.js';
+import { useUi } from '../../settings.js';
+import { todayProgress } from '../../hooks/useToday.js';
 import { playingLevel } from '../../level.js';
 import PieceIcon from '../../pieces/PieceIcon.jsx';
 
@@ -42,6 +44,8 @@ export default function SetupScreen({
   evalBarPlay, setEvalBarPlay, onStart,
 }) {
   const [open, setOpen] = useState(false);
+  const today = todayProgress(useStats());
+  const setPage = useUi((u) => u.setPage);
   const puzzleRating = useStats((s) => s.puzzleRating);
   const bot = BOTS.find((b) => b.id === botId) || BOTS[0];
   const level = useMemo(() => playingLevel(vsRecord, BOTS), [vsRecord]);
@@ -54,6 +58,7 @@ export default function SetupScreen({
   return (
     <div className="setup">
       <h1 className="sr-only">Play</h1>
+      {today.count < 3 && <p className="today-link"><button type="button" className="link" onClick={() => setPage('train')}>Today's plan</button>{today.ready ? ` ${today.count} of 3 done` : ' three things worth doing'}</p>}
       {savedGame && (
         <div className="resume-bar">
           <span>

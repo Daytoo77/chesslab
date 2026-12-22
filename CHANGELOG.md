@@ -2,6 +2,12 @@
 
 Newest first. Older entries are partly in French.
 
+## v29 — the move you could have found, replay, today's plan
+- **The move you could have found**: for each mistake, how many players at your level find the best move, and an easier move that is nearly as good when there is one. The Engine tab shows what players of that level would play in any position. Runs offline on Maia networks; the app grows from 10.8 to 13.4 MB.
+- **Moves in text are links**: click one in the commentary, engine lines, coach answers or bot games and the board plays it, with an arrow.
+- **Watch**: a review plays itself, draws the graph along and stops at the turning points. Every move now has a short note under the board.
+- **Today's plan** replaces "Do this now", "Today's habits" and "Your #1 leak": one game, a few positions and one opening line, chosen from your games.
+
 ## v28 — coach, chess.com report, Ruy Lopez
 - **Coach while you play**: Stockfish grades each move and the coach explains it in one of four styles, points out mistakes that keep coming back, and says what the bot's reply does. Optional AI answers from Gemini, Claude, OpenAI or your own server, with model and reasoning level.
 - **chess.com report** (Progress → chess.com): full history from a username, a Stockfish pass you can stop at any time, and three priorities linked to drills.

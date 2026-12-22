@@ -30,6 +30,7 @@ export const useSettings = create(
       boardTheme: 'paper',   // matches the page background
       appTheme: 'light',     // dark | light
       pieceSet: 'classic',   // classic | unicode
+      peerLevel: 1100,       // compare moves with players of this lichess rating: 1100 | 1500 | 1900
       showLegal: true,       // legal-move dots on click/drag
       coords: true,          // board coordinates
       animMs: 280,           // piece animation duration
@@ -71,8 +72,8 @@ export const useUi = create((set) => ({
   playRequest: null, // { fen, color, name } — start a bot game from a repertoire position
   requestPlay: (fen, color, name) => set({ playRequest: { fen, color, name }, page: 'play' }),
   consumePlay: () => set({ playRequest: null }),
-  openingRequest: null, // opening id — jump to that repertoire
-  requestOpening: (id) => set({ openingRequest: id || null, page: 'openings' }),
+  openingRequest: null, // { id, line?, quiz? } — jump to that repertoire, line or quiz
+  requestOpening: (id, line, quiz) => set({ openingRequest: id ? { id, line, quiz } : null, page: 'openings' }),
   consumeOpening: () => set({ openingRequest: null }),
   progressTab: 'app',   // app | chesscom
   setProgressTab: (progressTab) => set({ progressTab }),

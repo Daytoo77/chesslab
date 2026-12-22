@@ -46,6 +46,8 @@ const initial = {
   // cross-game weakness profile — recurring mistake motifs across analyzed games
   weaknessProfile: { lifetime: {}, recent: [] }, // recent: [{ date, counts }]
   // guided training session — persisted so it survives reloads (resume for free)
+  // today's plan (three tasks), the games already reviewed, and the last bot game
+  plan: null, reviewed: [], lastGame: null,
   session: null, // { startedAt, minutes, segments: [{ cat, page, icon, label, minutes }] }
 };
 
@@ -141,7 +143,9 @@ export const useStats = create(
           };
         }),
 
-      analyzeDone: () => set((s) => ({ gamesAnalyzed: s.gamesAnalyzed + 1, lastAnalyzeDay: dayKey() })),
+      analyzeDone: (key) => set((s) => ({ gamesAnalyzed: s.gamesAnalyzed + 1, lastAnalyzeDay: dayKey(), reviewed: key ? [key, ...s.reviewed.filter((k) => k !== key)].slice(0, 300) : s.reviewed })),
+      setPlan: (plan) => set({ plan }),
+      setLastGame: (lastGame) => set({ lastGame }),
       drillDone: (id) => set((s) => ({ drillsDone: { ...s.drillsDone, [id]: (s.drillsDone[id] || 0) + 1 } })),
       noteShownPuzzle: (id) => set((s) => {
         const next = [...s.recentPuzzleIds, id];

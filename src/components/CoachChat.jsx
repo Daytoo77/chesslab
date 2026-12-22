@@ -2,7 +2,8 @@
 // which returns a fresh grounding block for the CURRENT position (engine lines
 // in the analyzer, repertoire notes in the opening trainer) — evaluated at
 // send-time so follow-up questions always track the board.
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
+import MoveText, { LineContext } from './MoveText.jsx';
 import CoachSettings from './CoachSettings.jsx';
 import { askCoach } from '../coach/ask.js';
 import { coachReady, useCoach } from '../coach/store.js';
@@ -22,6 +23,7 @@ export default function CoachChat({
   keyBlurb = 'Ask about any position. The coach sees the live Stockfish lines, so its answers rest on them.',
 }) {
   const coach = useCoach();
+  const ctx = useContext(LineContext);
   const [setup, setSetup] = useState(() => !coachReady(useCoach.getState()));
   const [msgs, setMsgs] = useState([]);
   const [input, setInput] = useState('');
@@ -36,12 +38,13 @@ export default function CoachChat({
     setInput('');
     setError(null);
     const context = getContext();
+    const bases = ctx ? ctx.bases : undefined; // the answer is about this position, even after you move on
     const history = [...msgs, { role: 'user', text: q }];
     setMsgs(history);
     setBusy(true);
     try {
       const reply = await askCoach({ context, messages: history });
-      setMsgs((m) => [...m, { role: 'coach', text: reply }]);
+      setMsgs((m) => [...m, { role: 'coach', text: reply, bases }]);
     } catch (e) {
       setError(String(e.message || e));
       setMsgs((m) => m.slice(0, -1)); // put the question back so they can retry
@@ -73,7 +76,7 @@ export default function CoachChat({
       </div>
       <div className="coach-log" ref={logRef}>
         {msgs.length === 0 && <p className="small muted" style={{ margin: '8px 0' }}>{intro}</p>}
-        {msgs.map((m, i) => <div key={i} className={`coach-msg ${m.role}`}>{m.text}</div>)}
+        {msgs.map((m, i) => <div key={i} className={`coach-msg ${m.role}`}>{m.role === 'coach' ? <MoveText bases={m.bases}>{m.text}</MoveText> : m.text}</div>)}
         {busy && <div className="coach-msg coach"><span className="thinking-dots"><span>●</span><span>●</span><span>●</span></span></div>}
       </div>
       {error && <div className="small" style={{ color: 'var(--bad)', margin: '4px 0 8px' }}>{error}</div>}

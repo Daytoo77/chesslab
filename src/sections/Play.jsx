@@ -8,6 +8,8 @@ import EvalBar from '../components/EvalBar.jsx';
 import PlayerBar from '../components/play/PlayerBar.jsx';
 import SetupScreen, { recordLine } from '../components/play/SetupScreen.jsx';
 import GameOverCard from '../components/play/GameOverCard.jsx';
+import { LineBar, LineContext } from '../components/MoveText.jsx';
+import { useLinePreview } from '../hooks/useLinePreview.js';
 import LiveCoach from '../components/play/LiveCoach.jsx';
 import { useLiveCoach } from '../hooks/useLiveCoach.js';
 import { useCoach } from '../coach/store.js';
@@ -109,6 +111,11 @@ export default function Play() {
     graded.current = coach.grade({ fenBefore: m.before, fenAfter: m.after, move: { from: m.from, to: m.to, promotion: m.promotion }, sansBefore: g.history().slice(0, -1), over: g.isGameOver(), clock: mine != null ? mine / 1000 : null }) || Promise.resolve();
   }
 
+  // a line clicked in the coach's text; any move or takeback puts the game back
+  const preview = useLinePreview();
+  useEffect(() => { preview.clear(); }, [history.length, viewPly, phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  const viewing = !!preview.line;
+
   // ---------- game flow ----------
   // opts: { startFen, forceColor, label } — for "play this repertoire position vs a bot"
   function startGame(opts = {}) {
@@ -195,6 +202,7 @@ export default function Play() {
     try { gameRef.current.header('Result', res); } catch { /* ok */ }
     clearSavedGame();
     recordGame(bot.id, outcome, bot.elo);
+    if (!gameRef.current.__startFen) useStats.getState().setLastGame({ t: Math.round(Date.now() / 1000), res: outcome, color: userColor, opp: bot.name, pgn: gameRef.current.pgn() });
     // count toward the daily "play a slow game" habit (casual or >= 10 min base time)
     const stc = TIME_CONTROLS.find((t) => t.id === tcId);
     if (stc && (stc.ms == null || stc.ms >= 600e3)) recordSlowGame();
@@ -421,16 +429,16 @@ export default function Play() {
             clockMs={youOnBottom ? oppClock : myClock}
           />
 
-          <div className="board-with-eval">
+          <div className={`board-with-eval ${viewing ? 'viewing' : ''}`} ref={preview.boardRef}>
             {evalBarPlay && evalCp != null && <EvalBar cp={evalCp} flipped={orientation === 'black'} />}
             <div style={{ flex: 1 }}>
               <Board
-                fen={shownFen}
-                onDrop={onDrop}
+                fen={preview.fen || shownFen}
+                onDrop={viewing ? null : onDrop}
                 orientation={orientation}
-                lastMove={shownLastMove}
-                arrows={hintArrow || []}
-                draggable={phase === 'playing'}
+                lastMove={viewing ? preview.lastMove : shownLastMove}
+                arrows={viewing ? preview.arrows : hintArrow || []}
+                draggable={!viewing && phase === 'playing'}
                 getMoves={getMoves}
                 premove={premove}
                 onPremoveCancel={() => setPremove(null)}
@@ -439,6 +447,7 @@ export default function Play() {
             </div>
           </div>
 
+          <LineBar preview={preview} />
           <PlayerBar
             position="bottom"
             name={youOnBottom ? 'You' : bot.name}
@@ -490,8 +499,10 @@ export default function Play() {
             </div>
           </div>
 
+          <LineContext.Provider value={{ play: preview.play, bases: [] }}>
           <LiveCoach {...coach} botName={bot.name} onAsk={coach.ask}
             canTakeBack={phase === 'playing' && turnIsUser && !!coach.note && ['inaccuracy', 'miss', 'mistake', 'blunder'].includes(coach.note.tag)} onTakeBack={takeback} />
+          </LineContext.Provider>
 
           {phase === 'playing' && <ChecklistAid />}
 

@@ -3,13 +3,11 @@
 // "How to get better at chess" guide: the weekly 50/20/15/10/5 study split,
 // the daily tactics habit, the in-game thinking checklist, middlegame planning,
 // endgame essentials, opening principles, and "analyse your own games first".
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import Today from '../components/Today.jsx';
 import SectionIcon from '../components/SectionIcon.jsx';
-import { useStats, dayKey, weekKeys, weekStudy, weaknessTop, weaknessRecent, lineDue, STUDY_CATS } from '../store.js';
-import { MOTIF_META } from '@chesslab/review-core';
-import { buildDailyQueue, buildSession, sessionProgress } from '../queue.js';
-import { OPENINGS } from '../data/openings.js';
-import { mergeOpenings } from '../data/openings2.js';
+import { useStats, weekStudy, STUDY_CATS } from '../store.js';
+import { buildSession, sessionProgress } from '../queue.js';
 import { useUi } from '../settings.js';
 
 const fmtMin = (m) => {
@@ -54,8 +52,6 @@ const PRINCIPLES = [
 export default function Train() {
   const s = useStats();
   const setPage = useUi((u) => u.setPage);
-  const requestTactics = useUi((u) => u.requestTactics);
-  const today = dayKey();
 
   // --- weekly study plan (logged minutes vs the recommended split) ---
   const logged = weekStudy(s.studyLog);
@@ -63,36 +59,7 @@ export default function Train() {
   const goalMin = s.weeklyGoalH * 60;
   const totalPct = Math.min(100, Math.round((totalLogged / goalMin) * 100));
 
-  // --- today's habits, derived from real state ---
-  const solvedToday = s.todayKey === today ? s.solvedToday.length : 0;
-  const tacticPct = Math.min(100, Math.round((solvedToday / s.dailyTacticGoal) * 100));
-  const slowGameDone = s.lastSlowGameDay === today;
-  const analyzedToday = s.lastAnalyzeDay === today;
-
-  // puzzles actually solved across the rolling week (honest count from `daily`)
-  const puzzlesThisWeek = weekKeys().reduce((n, k) => n + (s.daily[k] || 0), 0);
-
   const [openChecklist, setOpenChecklist] = useState(true);
-
-  // your #1 recurring leak across analyzed games (from the motif profile)
-  const topWeak = weaknessTop(s.weaknessProfile, 1)[0];
-  const topMeta = topWeak ? MOTIF_META[topWeak[0]] : null;
-
-  // ----- the personalized "Do this now" queue -----
-  const dueLines = useMemo(
-    () => mergeOpenings(OPENINGS, s.customLines).reduce((n, o) => n + o.lines.filter((l) => lineDue(s.srs, l.id)).length, 0),
-    [s.customLines, s.srs]
-  );
-  const queue = buildDailyQueue({
-    dueLines,
-    solvedToday,
-    dailyTacticGoal: s.dailyTacticGoal,
-    topWeakness: topWeak || null,
-    recentWeaknessCount: topWeak ? (weaknessRecent(s.weaknessProfile, 5)[topWeak[0]] || 0) : 0,
-    analyzedToday,
-    slowGameToday: slowGameDone,
-  });
-  const goQueue = (t) => (t.motif ? requestTactics({ motif: t.motif }) : setPage(t.page));
 
   // ----- guided session: tick every 20s while one is running -----
   const [now, setNow] = useState(Date.now());
@@ -103,20 +70,11 @@ export default function Train() {
   }, [s.session]);
   const prog = s.session ? sessionProgress(s.session, now) : null;
 
-  const habits = [
-    { done: tacticPct >= 100, label: `Solve ${s.dailyTacticGoal} tactics`, sub: `${solvedToday} / ${s.dailyTacticGoal} today`, page: 'tactics', pct: tacticPct },
-    { done: slowGameDone, label: 'Play one slow game', sub: slowGameDone ? 'done today ✓' : '15|10 or longer', page: 'play', pct: slowGameDone ? 100 : 0 },
-    { done: analyzedToday, label: 'Analyse a game', sub: analyzedToday ? 'done today ✓' : 'especially a loss', page: 'analyzer', pct: analyzedToday ? 100 : 0 },
-  ];
-  const habitsDone = habits.filter((h) => h.done).length;
-
   return (
     <div style={{ maxWidth: 920 }}>
       <h1 className="page-title">Training plan</h1>
-      <p className="page-sub">
-        A structured program beats random play. This turns the classic improvement routine into something you can
-        actually track — log your week, keep the daily habit, and carry the thinking checklist into every game.
-      </p>
+      <Today />
+
 
       {/* ---------- Guided session ---------- */}
       <div className="panel" style={{ marginBottom: 16 }}>
@@ -128,7 +86,7 @@ export default function Train() {
             </div>
             <div className="btn-row" style={{ marginTop: 0 }}>
               {[15, 30, 45].map((m) => (
-                <button key={m} className={`btn ${m === 30 ? 'primary' : ''}`} onClick={() => s.startSession(m, buildSession(m))}>{m} min</button>
+                <button key={m} className="btn" onClick={() => s.startSession(m, buildSession(m))}>{m} min</button>
               ))}
             </div>
           </div>
@@ -164,41 +122,6 @@ export default function Train() {
           </>
         )}
       </div>
-
-      {/* ---------- Do this now — the personalized queue ---------- */}
-      <div className="panel" style={{ marginBottom: 16 }}>
-        <h3>Do this now <span className="muted" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>— ranked by what moves your rating today</span></h3>
-        {queue.length === 0 ? (
-          <p className="small" style={{ color: 'var(--good)', margin: '10px 0 0' }}>✓ Everything done — goals hit, nothing due, habits complete. Enjoy a casual game.</p>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>
-            {queue.map((t, i) => (
-              <div key={t.id} className="queue-item">
-                <span className="queue-rank">{i + 1}</span>
-                <span className="queue-icon"><SectionIcon id={t.page} /></span>
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  <b>{t.label}</b>
-                  <span className="small muted"> — {t.sub}</span>
-                </span>
-                <button className="btn btn-mini" onClick={() => goQueue(t)}>Open</button>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* ---------- Your #1 leak (from the cross-game motif profile) ---------- */}
-      {topMeta && (
-        <div className="panel" style={{ marginBottom: 16, borderColor: 'rgba(248,113,113,0.4)' }}>
-          <h3 style={{ color: 'var(--bad)' }}>Your #1 leak — fix this first</h3>
-          <p style={{ margin: '0 0 4px' }}><b>{topMeta.label}</b> <span className="muted">· flagged {topWeak[1]}× across your analyzed games</span></p>
-          <p className="small" style={{ margin: '6px 0 12px' }}>{topMeta.advice}</p>
-          <div className="btn-row" style={{ marginTop: 0 }}>
-            <button className="btn btn-mini" onClick={() => setPage('tactics')}>Drill tactics</button>
-            <button className="btn btn-mini" onClick={() => setPage('analyzer')}>Review a game</button>
-          </div>
-        </div>
-      )}
 
       {/* ---------- Weekly study plan ---------- */}
       <div className="panel" style={{ marginBottom: 16 }}>
@@ -254,41 +177,6 @@ export default function Train() {
           The 50 / 20 / 15 / 10 / 5 split comes from the standard improvement guide — work on <i>every</i> part of your game,
           not just openings. Log time as you study; the bars fill toward each category's share of your weekly goal.
         </p>
-      </div>
-
-      {/* ---------- Today's habits ---------- */}
-      <div className="panel" style={{ marginBottom: 16 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 10 }}>
-          <h3 style={{ margin: 0 }}>Today's habits</h3>
-          <span className="small">
-            {s.streak > 0 && <span className="chip" style={{ marginRight: 8 }}>{s.streak}-day streak</span>}
-            <span className="muted">{puzzlesThisWeek} puzzles this week</span>
-          </span>
-        </div>
-        <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {habits.map((h, i) => (
-            <div key={i} className="habit-row">
-              <span className="habit-check" style={{ color: h.done ? 'var(--good)' : 'var(--sub)' }}>{h.done ? '✓' : '○'}</span>
-              <span style={{ flex: 1 }}>
-                <span style={{ textDecoration: h.done ? 'line-through' : 'none', color: h.done ? 'var(--muted)' : 'var(--text)', fontWeight: 600 }}>{h.label}</span>
-                <span className="small muted"> — {h.sub}</span>
-              </span>
-              {!h.done && <button className="btn btn-mini" onClick={() => setPage(h.page)}>Open</button>}
-            </div>
-          ))}
-        </div>
-        <div className="progressbar" style={{ marginTop: 12 }}><div style={{ width: `${(habitsDone / habits.length) * 100}%`, background: habitsDone === habits.length ? 'var(--good)' : undefined }} /></div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12 }}>
-          <span className="small muted">Daily tactics goal</span>
-          <select
-            value={s.dailyTacticGoal}
-            onChange={(e) => s.setDailyTacticGoal(+e.target.value)}
-            style={{ background: 'var(--bg2)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 7, font: 'inherit', fontSize: 13, padding: '3px 8px' }}
-          >
-            {[5, 10, 15, 20, 30].map((n) => <option key={n} value={n}>{n} / day</option>)}
-          </select>
-          <span className="small muted">— the guide recommends at least 10.</span>
-        </div>
       </div>
 
       {/* ---------- The thinking checklist ---------- */}

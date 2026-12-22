@@ -68,7 +68,7 @@ export function useLiveCoach({ playerColor }) {
   // call with the bot's reply
   function botMoved({ fenBefore, move }) {
     if (!useCoach.getState().live) return;
-    const bot = { san: move.san, idea: moveIdea(fenBefore, move) };
+    const bot = { san: move.san, idea: moveIdea(fenBefore, move), fenAfter: move.after };
     setBotNote(bot);
     if (last.current) { last.current.bot = bot; autoTalk(); }
   }

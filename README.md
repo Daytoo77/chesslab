@@ -14,12 +14,17 @@ A chess training app that runs in your browser. Play twelve bots, review your ga
 |---|---|
 | **Play** | Twelve bots, from about 400 to full-strength Stockfish. A red line shows your playing level, worked out from your results against them. |
 | **Coach** | After each move it says what you did, what was stronger and what the reply does. Stockfish supplies the facts, so it works without an account or key. |
-| **Game review** | Paste a PGN, or fetch recent games from chess.com or lichess. Each move is graded, with accuracy for both sides, and your mistakes become puzzles. |
+| **Game review** | Paste a PGN, or fetch recent games from chess.com or lichess. Press Watch and the game plays itself, stopping where it turned. For each mistake it shows how many players of your level find the better move. |
 | **chess.com report** | Enter a username to see your whole history: rating, openings, clock use, how games end, and three things to work on. |
 | **Tactics** | Daily puzzles, a timed rush, repetition cycles (Woodpecker), and puzzles from your own blunders. |
 | **Openings** | Ruy Lopez, Alien Gambit, Vienna, Caro-Kann and Slav, with spaced-repetition quizzes and PGN import. |
 | **Endgames** | Five drills with randomised positions, checked against the Syzygy tablebase when online. |
+| **Today's plan** | One game to review, a few positions to solve and one opening line, picked from your own games. |
 | **Training plan and progress** | Guided sessions, a weekly study plan, and a map of which opening lines you know. |
+
+![Today's plan: a game to review, positions to solve and an opening line](docs/screenshots/today.png)
+
+Moves in the coach's and the engine's text are links: click one to see it on the board.
 
 ![Playing a bot while the coach comments on the last move](docs/screenshots/coach.png)
 
@@ -70,9 +75,13 @@ React and Vite, with [chess.js](https://github.com/jhlywa/chess.js), [react-ches
 
 The accuracy score is fitted to chess.com's. How close it gets, and where it doesn't, is in [benchmark/accuracy-2026-12.md](benchmark/accuracy-2026-12.md).
 
+How well the human-move predictions hold up on real games is in [benchmark/maia-2026-12.md](benchmark/maia-2026-12.md).
+
 Version history is in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 ChessLab is free software, licensed under the **GNU General Public License v3.0 or later** — see [`LICENSE`](LICENSE). The app bundles **Stockfish 17.1** (WASM build), which is itself distributed under the GPLv3; its copyright notices are kept in the bundled engine files.
+
+The predictions of how people play come from three [Maia](https://github.com/CSSLab/maia-chess) networks by the University of Toronto's CSSLab (GPLv3), repacked for the browser. See [src/maia/README.md](src/maia/README.md).
 
 Also included: the Figtree font (SIL OFL), [shadcn/ui](https://github.com/shadcn-ui/ui) components (MIT) and [Lucide](https://lucide.dev) icons (ISC). Third-party Claude Code skills in `.claude/` keep their own licences.

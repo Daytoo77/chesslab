@@ -40,6 +40,8 @@ const winWords = (whitePct) => {
   return 'Black is winning';
 };
 
+const was = (pct) => winWords(pct).replace(' is ', ' was ');
+
 function pawnFeatures(fen, color) {
   try {
     const files = { w: [0, 0, 0, 0, 0, 0, 0, 0], b: [0, 0, 0, 0, 0, 0, 0, 0] };
@@ -91,8 +93,9 @@ export function narrateGame({ moves, summary, mistakes, opening, color, phases }
       const who = s.mv.color === color ? 'You' : 'Your opponent';
       const m = mistakes && mistakes.find((x) => x.index === s.i);
       turningPoints.push({
+        index: s.i,
         head: `${n}${dots} ${s.mv.san}${tagMark.length <= 2 ? tagMark : ''}`,
-        text: `${who} turned ${winWords(s.before).toLowerCase()} into ${winWords(s.after).toLowerCase()}.`
+        text: `${who === 'You' ? 'You went wrong here' : 'Your opponent went wrong here'}: before it ${was(s.before)}, after it ${was(s.after)}.`
           + (m ? ` ${m.explanation}` : (s.mv.bestSan ? ` The engine preferred ${s.mv.bestSan}.` : '')),
       });
     }

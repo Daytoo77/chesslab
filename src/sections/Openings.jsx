@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, FlipVertical2, X } from 'lucide-react';
 import { Chess } from 'chess.js';
 import Board from '../components/Board.jsx';
+import { LineBar, LineContext } from '../components/MoveText.jsx';
+import { useLinePreview } from '../hooks/useLinePreview.js';
 import CoachChat from '../components/CoachChat.jsx';
 import { buildOpeningContext } from '@chesslab/review-core';
 import { findTrapLines } from '../curriculum.js';
@@ -82,12 +84,20 @@ export default function Openings() {
     setLineId(id); setPly(0); setMode('study');
   }
 
-  // jump here from the profile report
+  const [quizKick, setQuizKick] = useState(0);
+  useEffect(() => { if (quizKick) startQuiz(); }, [quizKick]); // eslint-disable-line react-hooks/exhaustive-deps
+  // jump here from the profile report or today's plan
   const openingRequest = useUi((u) => u.openingRequest);
   const consumeOpening = useUi((u) => u.consumeOpening);
   useEffect(() => {
     if (!openingRequest) return;
-    if (ALL.some((o) => o.id === openingRequest)) { pickOpening(openingRequest); setPanelTab('lines'); }
+    const { id, line: want, quiz } = openingRequest, o = ALL.find((x) => x.id === id);
+    if (o) {
+      pickOpening(id);
+      if (want && o.lines.some((l) => l.id === want)) pickLine(want, o);
+      setPanelTab(want ? 'idea' : 'lines');
+      if (quiz) setQuizKick((k) => k + 1); // after the line above has been applied
+    }
     consumeOpening();
   }, [openingRequest]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -98,6 +108,8 @@ export default function Openings() {
     const m = studyGame.move(line.moves[i].san);
     lastStudyMove = { from: m.from, to: m.to };
   }
+  const preview = useLinePreview(); // a line clicked in the coach's answer
+  useEffect(() => { preview.clear(); }, [ply, mode, line && line.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const curMove = line && ply > 0 ? line.moves[ply - 1] : null;
   useEffect(() => {
     if (line && ply >= line.moves.length && line.moves.length > 0) studyLine(line.id);
@@ -338,17 +350,20 @@ export default function Openings() {
       ) : (
         <div className="az-workspace">
           <div className="az-board">
-            <Board fen={fen} orientation={orientation}
+            <div ref={preview.boardRef}>
+            <Board fen={preview.fen || fen} orientation={orientation}
               onDrop={mode === 'quiz' ? onQuizDrop : mode === 'play' ? onPlayDrop : null}
-              lastMove={mode === 'study' ? lastStudyMove : mode === 'quiz' ? quizLast : playLast}
+              lastMove={preview.line ? preview.lastMove : mode === 'study' ? lastStudyMove : mode === 'quiz' ? quizLast : playLast}
               draggable={mode === 'quiz' || mode === 'play'}
               getMoves={getMoves}
-              arrows={mode === 'study' && line ? arrowsByLine[`${line.id}:${ply}`] || [] : []}
-              onArrowsChange={mode === 'study' && line ? (arrs) => {
+              arrows={preview.line ? preview.arrows : mode === 'study' && line ? arrowsByLine[`${line.id}:${ply}`] || [] : []}
+              onArrowsChange={!preview.line && mode === 'study' && line ? (arrs) => {
                 const key = `${line.id}:${ply}`;
                 const cur = arrowsByLine[key] || [];
                 if (JSON.stringify(cur) !== JSON.stringify(arrs)) setLineArrows(key, arrs);
               } : undefined} />
+            </div>
+            <LineBar preview={preview} back="Back to the lesson" />
             <div className="btn-row" style={{ justifyContent: 'center' }}>
               <button className="btn" onClick={() => setFlipped(!flipped)}><FlipVertical2 size={16} aria-hidden="true" /> Flip</button>
               {mode === 'study' && (
@@ -463,6 +478,7 @@ export default function Openings() {
             )}
 
             {panelTab === 'coach' && mode === 'study' && (
+              <LineContext.Provider value={{ play: preview.play, bases: [studyGame.fen()] }}>
               <CoachChat
                 getContext={() => buildOpeningContext({ fen: studyGame.fen(), openingName: opening.name, lineName: line.name, summary: opening.summary, moves: line.moves, ply, userColor })}
                 intro="Stepping through the line? Ask the coach to explain the position you're in — the plans, the ideas, why each move is played. It reads the repertoire's own notes."
@@ -474,6 +490,7 @@ export default function Openings() {
                   ply < line.moves.length ? 'Why is the next move played?' : 'What are my middlegame plans from here?',
                 ]}
               />
+              </LineContext.Provider>
             )}
 
             {panelTab === 'quiz' && mode === 'quiz' && (
